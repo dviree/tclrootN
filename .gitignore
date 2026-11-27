@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*.img
+*.mbn
+*.bin
+*.auth
+*.elf
+*.log
+*.zip
+build/
+dist/
