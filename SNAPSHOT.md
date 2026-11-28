@@ -9,10 +9,15 @@ _Senast uppdaterad: 2026-11-28_
 
 ```
 tclrootN/
-├── CLAUDE.md            # stående instruktioner (trailcode)
+├── CLAUDE.md            # stående instruktioner + minnesrutin
 ├── BACKLOG.md           # uppgifter, buggar, idéer, >RESUME HERE
 ├── SNAPSHOT.md          # denna fil
 ├── README.md            # projektöversikt + varningar
+├── .claude/
+│   ├── settings.json    # trailcode SessionStart-hook (delad)
+│   ├── settings.local.json # trailcode statusline + allowlist (personlig, gitignored)
+│   └── commands/plan.md # /plan-kommandot
+├── .trail/              # trailcode: hooks-shim, README, learnings/, cache/ (ignorerad)
 ├── docs/                # research (källa: r/androidroot-guide)
 │   ├── resurser.md      #   alla länkar, ordnade (overifierade)
 │   ├── fynd.md          #   tekniska fynd (OEMBIN, PROINFO, ECID, MTK-unlock)
@@ -77,3 +82,4 @@ Paketering:
 - Kärnlogik: testad, 12/12 per app.
 - GUI + faktisk flashning: ej körd i byggmiljö (Linux, ingen hårdvara).
 - TCL-specifik unlock för 11 Plus: **ej verifierad** end-to-end.
+- trailcode: installerat (v0.30.5), kodkarta byggd (138 noder, 245 edges).

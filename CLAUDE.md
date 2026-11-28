@@ -12,10 +12,29 @@ TCL-enheter, primärt **TCL NXTPAPER 11 Plus** (MediaTek). Innehåller:
 - `mac-app/` – TCL Root Helper för macOS (Python/tkinter).
 - `win-app/` – TCL Root Helper för Windows (Python/tkinter).
 
-## trailcode – minnes-/kontextrutin
+## trailcode (@trailhq/trail-code) – installerat
 
-Detta repo använder tre minnesfiler. **Läs dem i början av en uppgift** i stället
-för att skanna hela repot, och **uppdatera dem när en uppgift är klar**:
+Det riktiga verktyget är installerat och wire:at i repot (Claude Code):
+`.claude/settings.json` (SessionStart-hook) och `.trail/` (hooks-shim, kodkarta).
+En ny session plockar upp det automatiskt. Verktyget bygger en **kodkarta**
+(tree-sitter, cache i `.trail/cache/`) och sparar **learnings** i
+`.trail/learnings/` som hela teamet läser.
+
+Användbara kommandon (CLI `trail`):
+- `trail ask "<fråga>"` – rangordnat svar med kod inlinad på file:line.
+- `trail callers <symbol>` / `trail skeleton <fil>` / `trail grep <mönster>`.
+- `trail note --title "<ämne>"` – spara en learning från sessionen.
+- `trail check` – jämför din diff mot repots learnings.
+- `trail build` – (åter)bygg kodkartan (teammedlemmar kör detta lokalt).
+
+Obs: `.trail/hook.cjs`/`statusline.cjs` körs bara via Claude Codes hooks – kör
+dem aldrig för hand. På en ny maskin: `npm install -g @trailhq/trail-code` och
+`trail build` (eller `trail init` för full lokal integration inkl. skill/statusline).
+
+## Minnes-/kontextfiler (kompletterar trailcode)
+
+Detta repo har även tre handskrivna minnesfiler. **Läs dem i början av en uppgift**
+i stället för att skanna hela repot, och **uppdatera dem när en uppgift är klar**:
 
 - **CLAUDE.md** (denna fil) – stående instruktioner och arbetssätt.
 - **SNAPSHOT.md** – aktuell arkitektur-blueprint. Uppdatera när struktur ändras.

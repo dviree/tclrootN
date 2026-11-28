@@ -7,8 +7,13 @@ innan du avslutar om arbete återstår.
 
 ## >RESUME HERE
 
-Inget pågående arbete. trailcode-rutinen (CLAUDE.md, SNAPSHOT.md, BACKLOG.md,
-`/plan`) är nyss uppsatt.
+Inget pågående arbete. trailcode (@trailhq/trail-code) är installerat och wire:at
+för Claude Code i repot; minnesfilerna (CLAUDE.md, SNAPSHOT.md, BACKLOG.md,
+`/plan`) finns kvar och kompletterar.
+
+OBS för nästa session på egen maskin: kör `npm install -g @trailhq/trail-code`
+och `trail init` (eller minst `trail build`) för full lokal integration (skill,
+statusline, lokal kodkarta-cache).
 
 Nästa naturliga steg (välj ett):
 - Verifiera chipplattform för NXTPAPER 11 Plus (MediaTek vs Qualcomm) och koppla
@@ -55,4 +60,5 @@ Nästa naturliga steg (välj ett):
 - [x] macOS-app (TCL Root Helper).
 - [x] MediaTek-unlock (mtkclient seccfg + antumbra) i docs och appar.
 - [x] Windows-app (win-app/).
-- [x] trailcode-rutin (CLAUDE.md, SNAPSHOT.md, BACKLOG.md, /plan).
+- [x] Minnesrutin (CLAUDE.md, SNAPSHOT.md, BACKLOG.md, /plan).
+- [x] trailcode (@trailhq/trail-code) installerat + wire:at för Claude Code.
