@@ -57,7 +57,10 @@ Appen letar efter dessa och visar installationstips om de saknas:
 
 1. **Till bootloader** – startar om enheten till fastboot.
 2. **Kontrollera lås** – läser `fastboot getvar unlocked`.
-3. **Lås upp** – provar standardupplåsning; nekas den krävs enhetsspecifik metod.
+3. **Lås upp (fastboot)** – provar standardupplåsning.
+   **3b. Lås upp (MTK)** – MediaTek `seccfg unlock` via mtkclient; fungerar inte
+   det, använd **antumbra** (penumbra) med DA+auth-filerna (verifierat på TCL
+   Nxtpaper 14). Se [`../docs/fynd.md`](../docs/fynd.md).
 4. **Patcha boot (guide)** – instruktioner för Magisk-patchning.
 5. **Välj patchad img** – peka ut `magisk_patched-*.img`.
 6. **Flasha boot** – `fastboot flash boot <img>`.

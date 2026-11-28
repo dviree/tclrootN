@@ -73,8 +73,35 @@ def unlock_bootloader(log: runner.LogSink) -> StepResult:
         return StepResult(True, "Upplåsningskommando skickat. Bekräfta på enheten.")
     return StepResult(
         False,
-        "Standardupplåsning nekades. TCL kräver troligen enhetsspecifik metod "
-        "(ECID/OEMBIN via mtkclient eller Firehose). Se docs/fynd.md.",
+        "Standardupplåsning nekades. På MediaTek (NXTPAPER) prova 'Lås upp (MTK)' "
+        "nedan, eller antumbra med DA+auth-filerna. Se docs/fynd.md.",
+        manual=True,
+    )
+
+
+def unlock_mediatek(log: runner.LogSink) -> StepResult:
+    """MediaTek-upplåsning via mtkclient seccfg.
+
+    Enheten ska vara i BROM/preloader (avstängd, håll volymknapp vid isättning
+    av kabel). mtkclient väntar själv på enheten. Lyckas inte detta kan antumbra
+    med DA+auth-filerna användas i stället (se docs/fynd.md).
+    """
+    mtk = tools.find_tool("mtk")
+    if not mtk:
+        return StepResult(
+            False,
+            "mtkclient (mtk) saknas. Installera det, eller använd antumbra "
+            "(penumbra) med DA+auth-filerna – verifierad metod för NXTPAPER.",
+            manual=True,
+        )
+    log("Kör mtkclient seccfg unlock. Anslut enheten i BROM/preloader-läge …")
+    res = runner.run_streaming([mtk, "da", "seccfg", "unlock"], log=log, timeout=300)
+    if res.ok:
+        return StepResult(True, "seccfg unlock skickat. Starta om och kontrollera status.")
+    return StepResult(
+        False,
+        "mtkclient kom inte åt enheten. Prova antumbra (v1.1.0+) med DA+auth: "
+        "det fungerade på TCL Nxtpaper 14 (9491G). Se docs/fynd.md.",
         manual=True,
     )
 

@@ -56,7 +56,8 @@ class App(tk.Tk):
         buttons = [
             ("1. Till bootloader", self._reboot_bootloader),
             ("2. Kontrollera lås", self._check_unlock),
-            ("3. Lås upp", self._unlock),
+            ("3. Lås upp (fastboot)", self._unlock),
+            ("3b. Lås upp (MTK)", self._unlock_mtk),
             ("4. Patcha boot (guide)", self._patch_guide),
             ("5. Välj patchad img", self._choose_img),
             ("6. Flasha boot", self._flash),
@@ -148,6 +149,15 @@ class App(tk.Tk):
         ):
             return
         self._run_async(steps.unlock_bootloader, self._log)
+
+    def _unlock_mtk(self) -> None:
+        if not messagebox.askyesno(
+            "Lås upp (MediaTek)",
+            "MTK seccfg unlock RADERAR all data. Enheten ska vara i BROM/preloader.\n"
+            "Fortsätta?",
+        ):
+            return
+        self._run_async(steps.unlock_mediatek, self._log)
 
     def _patch_guide(self) -> None:
         res = steps.patch_instructions()

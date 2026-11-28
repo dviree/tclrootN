@@ -48,6 +48,12 @@ TOOLS: dict[str, Tool] = {
         "brew install qdl  # eller bygg från github.com/linux-msm/qdl",
         required=False,
     ),
+    "antumbra": Tool(
+        "antumbra",
+        "Alternativ MTK-upplåsning (penumbra), kräver DA+auth; verifierad på TCL Nxtpaper 14",
+        "Hämta antumbra (v1.1.0+) från penumbra-projektet och lägg i PATH",
+        required=False,
+    ),
 }
 
 

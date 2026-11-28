@@ -36,6 +36,19 @@ arbetshypoteser – inget är verifierat på NXTPAPER 11 Plus.
 - Författaren uppger att metoden *borde* fungera även på surfplattor, men har
   inte verifierat det själv.
 
+### MediaTek-upplåsning (NXTPAPER-surfplattor) — från trådens kommentarer
+
+- **mtkclient**: GamingMK uppger att om man får mtkclient att fungera går det
+  att låsa upp direkt — "troligen `seccfg unlock`-alternativet" (ej själv testat).
+  Kommando: `mtk da seccfg unlock` (lås igen: `mtk da seccfg lock`).
+- **antumbra (penumbra-projektet) — verifierat av användare:** `ant_tamer`
+  (TCL **Nxtpaper 14, 9491G**) fick *inte* mtkclient att komma åt enheten
+  ordentligt, men **låste upp bootloadern med `antumbra` v1.1.0 + DA+auth-filerna**
+  från tråden. antumbra kunde dessutom läsa och skriva partitioner utan problem.
+- **Praktisk slutsats för 11 Plus (också MediaTek):** prova mtkclient
+  (`seccfg unlock`) först; om BROM/DA inte går att nå, prova **antumbra** med
+  samma DA+auth-filer (se [`resurser.md`](resurser.md): `tcl_da-auth-firehose.zip`).
+
 ## Öppna frågor för 11 Plus
 
 - Chipplattform: MediaTek eller Qualcomm? (avgör verktygskedja)
