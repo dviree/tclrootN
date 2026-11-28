@@ -1,4 +1,7 @@
 __pycache__/
 *.pyc
 mac-app/dist/
+win-app/dist/
+win-app/build/
+*.spec
 .DS_Store

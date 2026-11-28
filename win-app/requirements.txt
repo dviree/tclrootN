@@ -1,0 +1,11 @@
+# Kärnappen använder bara Pythons standardbibliotek (tkinter ingår i python.org-bygget).
+# Externa rootverktyg installeras separat – se README.
+
+# Valfritt: bygga en fristaende .exe
+# pyinstaller
+
+# Valfritt: MediaTek-stöd (installeras även via appens hint)
+# git+https://github.com/bkerler/mtkclient
+
+# Valfritt: Qualcomm EDL-stöd (Windows-motsvarighet till qdl)
+# edlclient

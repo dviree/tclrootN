@@ -34,6 +34,8 @@ samt kompletterande open source-verktyg.
 - [`docs/fynd.md`](docs/fynd.md) – de viktigaste tekniska fynden (OEMBIN, PROINFO, ECID m.m.).
 - [`docs/verktyg.md`](docs/verktyg.md) – open source-verktyg och vad de används till.
 - [`docs/firmware.md`](docs/firmware.md) – firmware-länkar (TCL Tab 8 9048S m.fl.).
+- [`win-app/`](win-app/) – **TCL Root Helper för Windows** (GUI, run.bat, .exe-bygge).
+- [`mac-app/`](mac-app/) – TCL Root Helper för macOS (GUI, .app-bygge).
 
 ## Nästa steg
 
