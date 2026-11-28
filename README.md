@@ -19,7 +19,7 @@ Desktop and CLI toolkit for the TCL NXTPAPER 11 Plus (9469X, 9469X1, 9469X2). **
 
 ## Windows + Antumbra v1.1.0
 
-The user-supplied TCL archive contains `9469X1_X2` DA and AUTH files; this package includes only that model's four files, with SHA-256 checks. Its scatter identifies `seccfg` as a 524288-byte partition; its `flash.xml` points to another device and is excluded. File labels and hashes do **not** prove that the DA will load on a particular firmware or that `seccfg unlock` will unlock this tablet. The Reddit commenter reported success on **9491G** with Antumbra but did not publish their exact command; `seccfg unlock` is an inference from Antumbra's official documentation. No Antumbra executable is included.
+The user-supplied TCL archive contains `9469X1_X2` DA and AUTH files; the GUI selects that model's decrypted DA/AUTH pair, with SHA-256 checks. Its scatter identifies `seccfg` as a 524288-byte partition; its `flash.xml` points to another device and is excluded. File labels and hashes do **not** prove that the DA will load on a particular firmware or that `seccfg unlock` will unlock this tablet. The Reddit commenter reported success on **9491G** with Antumbra but did not publish their exact command; `seccfg unlock` is an inference from Antumbra's official documentation. No Antumbra executable is included.
 
 1. Install [Python 3 for Windows](https://www.python.org/downloads/windows/), [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools), and the appropriate MediaTek USB driver. Download `antumbra.exe` **v1.1.0** from [Penumbra's official release](https://github.com/shomykohai/penumbra/releases/tag/v1.1.0). The app verifies SHA-256 `d7f12b2d03687c79bb24cccd01e96cc5a9fb960fb9de42470b74ab788c61ecbb` before running it.
 2. Double-click `run_windows.cmd` for the GUI. To build a standalone `.exe` on Windows, install PyInstaller using `py -3 -m pip install pyinstaller` and double-click `build_windows.cmd`; the result is `dist\tclrootN.exe`. The `.exe` has not been built or tested on a Windows device here.
@@ -40,14 +40,14 @@ sh build_macos_app.sh
 open dist/tclrootN.app
 ```
 
-The included `dist/tclrootN.app` is a macOS application bundle that launches the included Python GUI; Python and Android Platform-Tools are external prerequisites. The bundle is unsigned and has not been tested on macOS hardware. You can regenerate it on your Mac with the command above. If macOS blocks a downloaded archive, use Finder → right-click → Open after reviewing the source.
+The build script creates `dist/tclrootN.app`, a macOS application bundle that launches the Python GUI; Python and Android Platform-Tools are external prerequisites. The bundle is unsigned and has not been tested on macOS hardware. If macOS blocks a downloaded archive, use Finder → right-click → Open after reviewing the source.
 
 ### Root sequence
 
 1. Enable USB debugging; connect the 11 Plus and accept the authorization on the tablet. Use **Identify tablet (ADB)**. Back up data and save the exact stock firmware before proceeding.
 2. Establish a real unlocked bootloader using a procedure demonstrated for *your exact 9469X variant*. The [Reddit guide](https://www.reddit.com/r/androidroot/comments/1n5ptjm/guide_to_unlocking_tcl_devices_and_additional_info/) does not confirm this model; neither the OEMBIN byte change nor ECID method is enabled as an automatic flash here.
 3. Extract the original `boot.img` or `init_boot.img` from the same firmware build. Patch it using [Magisk's official installation instructions](https://topjohnwu.github.io/Magisk/install.html) **on the tablet**. Copy the resulting `magisk_patched*.img` to your Mac. Determine which partition Magisk patched. Never patch an image from another model or build.
-4. Boot to bootloader fastboot on the same tablet. Select **Check fastboot**, then **Flash patched Magisk image**. The app checks the serial, unlocked status and fastboot mode before flashing `boot` or `init_boot`, with explicit confirmation. Reboot manually and confirm root in Magisk. If the serial differs, the app blocks flashing.
+4. Boot to bootloader fastboot on the same tablet. Select **Verify fastboot unlock**, then **Flash patched Magisk image**. The app checks the serial, unlocked status and fastboot mode before flashing `boot` or `init_boot`, with explicit confirmation. Reboot manually and confirm root in Magisk. If the serial differs, the app blocks flashing.
 
 This is not one-click root for a locked tablet. The root path cannot be completed until its bootloader is actually unlocked. Unlocking typically erases user data; keep the original image and a usable recovery path.
 
