@@ -8,4 +8,4 @@ Proposed integration: optional independent dependency for locating matching stoc
 
 Compatibility with 9469X, 9469X1 and 9469X2 is unconfirmed. Direct GitHub page retrieval timed out during this review; PyPI metadata and indexed documentation were accessible. No confirmed bootloader unlock or root procedure for these models was found.
 
-Other tools mentioned by name in the thread include MTKClient and Penumbra; these are not validated for the target tablet. The thread also links archives of vendor service files, which are not bundled here. 
+Antumbra is Penumbra's CLI. The GUI invokes an independently downloaded official Antumbra 1.1.0 executable and checks its hash. It has not been tested on a physical NXTPAPER 11. Model-specific DA/AUTH files are cataloged in `assets/manifest.json`; the original 410 MB archive contains many unrelated TCL models and is not committed. The Reddit report of unlocking a NXTPAPER 14 did not publish the exact command, so `seccfg unlock` in this app remains an inference from Antumbra's documentation.

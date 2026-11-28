@@ -1,6 +1,55 @@
 # tclrootN
 
-Experimental desktop and CLI research toolkit for the TCL NXTPAPER 11 Plus (9469X, 9469X1, 9469X2). **Not a confirmed root or unlock tool. No automatic flashing.** Only use with a device you own. No firmware, credentials, signed service loaders or vendor binaries are bundled.
+## TCL NXTPAPER 11 family files
+
+The `assets/` folder contains four model-labeled DA/AUTH pairs extracted from the user-supplied TCL service archive. See [`assets/manifest.json`](assets/manifest.json) for exact SHA-256 hashes and scatter-derived `seccfg` sizes. The current GUI's guided unlock workflow is **only for 9469X1/X2**. Use the upstream [Penumbra / Antumbra](https://github.com/shomykohai/penumbra) project directly for research on other models. No model has been verified on connected hardware by this repository.
+
+| Product | Model in source archive | DA/AUTH folder | `seccfg` size |
+| --- | --- | --- | ---: |
+| NXTPAPER 11 | 9466X | `9466X` | 8 MiB |
+| NXTPAPER 11 Gen 2 | 9465X | `9465X` | 512 KiB |
+| NXTPAPER 11 Gen 2 | 9465X6/X7 | `9465X6_X7` | 8 MiB |
+| NXTPAPER 11 Plus | 9469X1/X2 | `9469X1_X2` | 512 KiB |
+
+The archive's `9465X` configuration refers to `9465G` and a DA version absent from its own folder. Treat this pair as **unverified**. The `9166G` folder appears to belong to TCL TAB 11, so it is excluded. Firehose programmers concern Qualcomm devices; these NXTPAPER 11 folders contain MediaTek DA/AUTH files. No full firmware or generic vendor executables are committed.
+
+GitHub Actions builds the Windows `.exe` on Windows. The workflow artifact is a build, not a device compatibility test.
+
+Desktop and CLI toolkit for the TCL NXTPAPER 11 Plus (9469X, 9469X1, 9469X2). **Bootloader unlocking is not confirmed on this model.** The Windows app can attempt the Antumbra `seccfg unlock` method with model-specific DA/AUTH files. It can flash a Magisk-patched image only when fastboot explicitly reports an unlocked bootloader and its serial matches the previously identified ADB tablet. Use only with a device you own.
+
+## Windows + Antumbra v1.1.0
+
+The user-supplied TCL archive contains `9469X1_X2` DA and AUTH files; this package includes only that model's four files, with SHA-256 checks. Its scatter identifies `seccfg` as a 524288-byte partition; its `flash.xml` points to another device and is excluded. File labels and hashes do **not** prove that the DA will load on a particular firmware or that `seccfg unlock` will unlock this tablet. The Reddit commenter reported success on **9491G** with Antumbra but did not publish their exact command; `seccfg unlock` is an inference from Antumbra's official documentation. No Antumbra executable is included.
+
+1. Install [Python 3 for Windows](https://www.python.org/downloads/windows/), [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools), and the appropriate MediaTek USB driver. Download `antumbra.exe` **v1.1.0** from [Penumbra's official release](https://github.com/shomykohai/penumbra/releases/tag/v1.1.0). The app verifies SHA-256 `d7f12b2d03687c79bb24cccd01e96cc5a9fb960fb9de42470b74ab788c61ecbb` before running it.
+2. Double-click `run_windows.cmd` for the GUI. To build a standalone `.exe` on Windows, install PyInstaller using `py -3 -m pip install pyinstaller` and double-click `build_windows.cmd`; the result is `dist\tclrootN.exe`. The `.exe` has not been built or tested on a Windows device here.
+3. Connect the 9469X tablet with USB debugging enabled and authorize the PC. Select **Identify tablet (ADB)** while Android is running. Back up personal data and keep original firmware.
+4. Power off the tablet and enter MediaTek preloader USB mode. Select **Antumbra diagnostic** and choose the official `antumbra.exe`. The app runs `pgpt` with the model-matched DA/AUTH. Review the chip and partition information returned by the device. It must report `compatible_probe: true`, including MT6789 and `seccfg`.
+5. Reconnect the same tablet in preloader mode and use **Back up seccfg**. Save this file somewhere safe. The app requires a complete 524288-byte backup with a verified SHA-256 before it offers the write command. Never send this backup to others.
+6. Reconnect the same tablet in preloader mode. **Unlock seccfg** executes `antumbra.exe seccfg unlock --da ... --auth ...` after file hash checks, backup verification, and explicit confirmation. Use **Verify fastboot unlock** after rebooting into fastboot. A zero exit code alone does not prove it is unlocked. The USB connection itself cannot establish model identity in preloader mode; verify it is the same tablet.
+7. Only after a demonstrated full bootloader unlock, patch the matching stock image in Magisk and use the guarded fastboot flash step.
+
+Antumbra's authors warn that `seccfg` does not unlock every OEM and that DA extensions must load. Errors `0x7024` or `0x7017` indicate signature/auth issues; do not substitute another model's DA. Bootloader changes can wipe data or prevent boot.
+
+## Mac app
+
+Install [Python 3 for macOS from python.org](https://www.python.org/downloads/macos/) (includes Tkinter) and [Android SDK Platform-Tools for Mac](https://developer.android.com/tools/releases/platform-tools). Install the latter in `~/Library/Android/sdk/platform-tools`, `/opt/homebrew/bin`, `/usr/local/bin`, or your shell PATH. From Terminal on your Mac:
+
+```sh
+sh build_macos_app.sh
+open dist/tclrootN.app
+```
+
+The included `dist/tclrootN.app` is a macOS application bundle that launches the included Python GUI; Python and Android Platform-Tools are external prerequisites. The bundle is unsigned and has not been tested on macOS hardware. You can regenerate it on your Mac with the command above. If macOS blocks a downloaded archive, use Finder → right-click → Open after reviewing the source.
+
+### Root sequence
+
+1. Enable USB debugging; connect the 11 Plus and accept the authorization on the tablet. Use **Identify tablet (ADB)**. Back up data and save the exact stock firmware before proceeding.
+2. Establish a real unlocked bootloader using a procedure demonstrated for *your exact 9469X variant*. The [Reddit guide](https://www.reddit.com/r/androidroot/comments/1n5ptjm/guide_to_unlocking_tcl_devices_and_additional_info/) does not confirm this model; neither the OEMBIN byte change nor ECID method is enabled as an automatic flash here.
+3. Extract the original `boot.img` or `init_boot.img` from the same firmware build. Patch it using [Magisk's official installation instructions](https://topjohnwu.github.io/Magisk/install.html) **on the tablet**. Copy the resulting `magisk_patched*.img` to your Mac. Determine which partition Magisk patched. Never patch an image from another model or build.
+4. Boot to bootloader fastboot on the same tablet. Select **Check fastboot**, then **Flash patched Magisk image**. The app checks the serial, unlocked status and fastboot mode before flashing `boot` or `init_boot`, with explicit confirmation. Reboot manually and confirm root in Magisk. If the serial differs, the app blocks flashing.
+
+This is not one-click root for a locked tablet. The root path cannot be completed until its bootloader is actually unlocked. Unlocking typically erases user data; keep the original image and a usable recovery path.
 
 ## Run
 
@@ -14,7 +63,7 @@ python tclroot.py probe --mode fastboot
 python -m unittest discover -s tests -v
 ```
 
-The GUI offers ADB and fastboot read-only diagnostics, local firmware inventory, SHA-256 and byte-pattern inspection, PLLK log analysis, ECID little-endian conversion, guarded local image patching and report export. It never reboots, unlocks or writes to a connected tablet. ADB needs USB debugging and the user's authorization. Enter fastboot manually if available.
+The GUI offers ADB and fastboot diagnostics, local firmware inventory, SHA-256 and byte-pattern inspection, PLLK log analysis, ECID little-endian conversion, guarded local image patching, guarded Magisk image flashing and report export. ADB needs USB debugging and the user's authorization. Enter fastboot manually if available.
 
 ## Research notes / workflow
 
@@ -25,7 +74,7 @@ Source: [GamingMK's Reddit thread](https://www.reddit.com/r/androidroot/comments
 3. Inspect an original OEMBIN dump and compare it with the source author's research. The author corrected the proposed value to `7B3C01`, not `19BA02`. No offset or original bytes have been validated for 9469X. Do not treat a matching byte pattern as proof. Local copy patching requires an independently verified offset, source SHA-256 and exact original bytes; the original is untouched. No automatic truncation or partition substitution.
 4. The thread reports partial unlock on a TCL 40 NXTPAPER, not on an 11 Plus. A reported `ro.boot.flash.locked=0` alone does not establish full bootloader unlock. Compare the fastboot unlock and verified boot states as well.
 5. The thread proposes searching PLLK logs / LK for an ECID allowlist. The log analyzer displays candidate context, not validated unlock codes. The ECID converter only converts decimal to little-endian hex. Do not assume an allowlist exists on the tablet.
-6. Magisk is a possible later step only after a real unlock is demonstrated and the correct stock boot/init_boot image and recovery procedure are known. Do not flash generic images or disable AVB blindly. [Official Magisk instructions](https://topjohnwu.github.io/Magisk/install.html).
+6. Magisk flashing is possible only after a real unlock is demonstrated and the correct stock boot/init_boot image and recovery procedure are known. Do not flash generic images or disable AVB blindly. [Official Magisk instructions](https://topjohnwu.github.io/Magisk/install.html).
 
 Official model support: https://www.tcl.com/global/en/support-mobile/model/tcl-nxtpaper-11-plus
 

@@ -1,0 +1,113 @@
+{
+  "source": "User supplied tcl_da-auth-firehose(1).zip",
+  "models": {
+    "9466X": {
+      "product": "NXTPAPER 11",
+      "chip": "MT6771",
+      "seccfg_size_from_scatter": 8388608,
+      "files": [
+        {
+          "file": "decrypted_JRD_HZ_6771_eternals_11_v1.auth",
+          "bytes": 2256,
+          "sha256": "16407187bc483748cfc8e52e6a9ddca30642496a410aed2f0c33ad3e852b4044"
+        },
+        {
+          "file": "JRD_HZ_6771_eternals_11_v1.auth",
+          "bytes": 2256,
+          "sha256": "37d83a29498c40aaa8015f623ce3a64e753f0e540382ddeabf2054afec18255e"
+        },
+        {
+          "file": "decrypted_JRD_HZ_6771_eternals_11_v2.bin",
+          "bytes": 558880,
+          "sha256": "cba3a535ef3c84c1a06a0c33ac8269888185097ad0484ee1e05e198baf9fff14"
+        },
+        {
+          "file": "JRD_HZ_6771_eternals_11_v2.bin",
+          "bytes": 558880,
+          "sha256": "297fe3b86987c86d63ece34c7390b7af8c23672c409c6822a7b83fd89c8b6b92"
+        }
+      ]
+    },
+    "9465X": {
+      "product": "NXTPAPER 11 Gen 2",
+      "chip": "MT6768",
+      "seccfg_size_from_scatter": 524288,
+      "files": [
+        {
+          "file": "decrypted_JRD_6577.auth",
+          "bytes": 2256,
+          "sha256": "ea6e4e361c8d8debea7674d6fb8e399d9cd3e711402437c2c2490b457d2ff830"
+        },
+        {
+          "file": "JRD_6577.auth",
+          "bytes": 2256,
+          "sha256": "f80d5e2f1b2ad5125abc2cb3401d25e3905230cf0d976460e224c5cba41987e8"
+        },
+        {
+          "file": "decrypted_JRD_HZ_6768_ARES_11_V2.bin",
+          "bytes": 641936,
+          "sha256": "c02bc39fb691384c563e5c344ba36b6be23bbbe83db83ba5b5e579c75f48ee1a"
+        },
+        {
+          "file": "JRD_HZ_6768_ARES_11_V2.bin",
+          "bytes": 641936,
+          "sha256": "56c451653be21fa78785825a9b5024aac7935a27250a8601980d3f67b381f7d8"
+        }
+      ]
+    },
+    "9465X6_X7": {
+      "product": "NXTPAPER 11 Gen 2",
+      "chip": "MT6768",
+      "seccfg_size_from_scatter": 8388608,
+      "files": [
+        {
+          "file": "decrypted_JRD_6577.auth",
+          "bytes": 2256,
+          "sha256": "ea6e4e361c8d8debea7674d6fb8e399d9cd3e711402437c2c2490b457d2ff830"
+        },
+        {
+          "file": "JRD_6577.auth",
+          "bytes": 2256,
+          "sha256": "f80d5e2f1b2ad5125abc2cb3401d25e3905230cf0d976460e224c5cba41987e8"
+        },
+        {
+          "file": "decrypted_JRD_6768_Ares_11_Vision_WIFI_5013_V1.bin",
+          "bytes": 641984,
+          "sha256": "dce6511f0235994adc4faf31ee57eb8659991333a37b782405dabd66e852c8d7"
+        },
+        {
+          "file": "JRD_6768_Ares_11_Vision_WIFI_5013_V1.bin",
+          "bytes": 641984,
+          "sha256": "ff1106989c28fb1850c9004e6a9365e986facb080c480a93ad64f55e0b36c5dc"
+        }
+      ]
+    },
+    "9469X1_X2": {
+      "product": "NXTPAPER 11 Plus",
+      "chip": "MT6789",
+      "seccfg_size_from_scatter": 524288,
+      "files": [
+        {
+          "file": "decrypted_JRD_6577.auth",
+          "bytes": 2256,
+          "sha256": "ea6e4e361c8d8debea7674d6fb8e399d9cd3e711402437c2c2490b457d2ff830"
+        },
+        {
+          "file": "JRD_6577.auth",
+          "bytes": 2256,
+          "sha256": "f80d5e2f1b2ad5125abc2cb3401d25e3905230cf0d976460e224c5cba41987e8"
+        },
+        {
+          "file": "decrypted_JRD_Bellona11.5VisionWifi_5006_V1.bin",
+          "bytes": 806144,
+          "sha256": "58d2a6d953c71b6b8ae16d93f30eddb4f80da6fc2ab8d2a8f4822b1a8798a4da"
+        },
+        {
+          "file": "JRD_Bellona11.5VisionWifi_5006_V1.bin",
+          "bytes": 806144,
+          "sha256": "5f582a481961468609431fbc6252dd35439b59cf1caaf01181dd6a27aa559b09"
+        }
+      ]
+    }
+  }
+}

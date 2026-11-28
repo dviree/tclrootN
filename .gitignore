@@ -9,3 +9,5 @@ __pycache__/
 *.zip
 build/
 dist/
+!assets/**/*.bin
+!assets/**/*.auth
