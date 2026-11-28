@@ -1,0 +1,5 @@
+# Kärnappen använder bara Pythons standardbibliotek (tkinter ingår i macOS-Python).
+# Externa rootverktyg installeras separat – se README.
+
+# Valfritt: MediaTek-stöd (installeras även via appens hint)
+# git+https://github.com/bkerler/mtkclient
