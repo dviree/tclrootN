@@ -7,18 +7,14 @@ innan du avslutar om arbete återstår.
 
 ## >RESUME HERE
 
-Inget pågående arbete. trailcode (@trailhq/trail-code) är installerat och wire:at
-för Claude Code i repot; minnesfilerna (CLAUDE.md, SNAPSHOT.md, BACKLOG.md,
-`/plan`) finns kvar och kompletterar.
+Antumbra (penumbra) är nu fullt integrerat i båda apparna. Nästa naturliga steg:
 
-OBS för nästa session på egen maskin: kör `npm install -g @trailhq/trail-code`
-och `trail init` (eller minst `trail build`) för full lokal integration (skill,
-statusline, lokal kodkarta-cache).
+- Verifiera chipplattform för NXTPAPER 11 Plus (adb shell getprop ro.board.platform).
+- Skaffa och checksummera DA/auth-filerna (tcl_da-auth-firehose.zip, se resurser.md).
+- Testa hela flödet med hårdvara när enhet finns tillgänglig.
 
-Nästa naturliga steg (välj ett):
-- Verifiera chipplattform för NXTPAPER 11 Plus (MediaTek vs Qualcomm) och koppla
-  rätt verktygskedja.
-- Dokumentera antumbras exakta CLI-syntax när källa finns och koppla in i apparna.
+OBS för ny maskin: kör `npm install -g @trailhq/trail-code` och `trail init`
+(eller minst `trail build`) för full lokal integration.
 
 ---
 
@@ -26,8 +22,8 @@ Nästa naturliga steg (välj ett):
 
 - [ ] **Verifiera 11 Plus-chipset.** Kör appens "Upptäck enhet" eller
       `adb shell getprop ro.board.platform`. Avgör mtkclient vs edl/Firehose.
-- [ ] **antumbra CLI-syntax.** Exakt kommando saknas (ej fabricerat). När källa
-      finns: koppla in i `steps.unlock_mediatek` som riktig fallback, inte bara text.
+- [x] **antumbra CLI-syntax.** Integrerat i båda apparna. Eget steg (3c+3d) med
+      DA-filsväljare. Se docs/antumbra.md. Verifierad: ant_tamer, TCL Nxtpaper 14.
 - [ ] **Verifiera externa filer.** Checksummor/innehåll för `tcl.zip`,
       `tcl_da-auth-firehose.zip`, scatter/XML. Lägg checksummor i `docs/`.
 - [ ] **Hitta/länka boot.img-källa** för 11 Plus (FOTA-verktyg eller Mobile Upgrade).

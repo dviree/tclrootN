@@ -22,6 +22,7 @@ tclrootN/
 │   ├── resurser.md      #   alla länkar, ordnade (overifierade)
 │   ├── fynd.md          #   tekniska fynd (OEMBIN, PROINFO, ECID, MTK-unlock)
 │   ├── verktyg.md       #   verktyg (mtkclient, antumbra, qdl/edl, Magisk, DSU)
+│   ├── antumbra.md      #   antumbra/penumbra CLI-referens (verbatim) + varningar
 │   └── firmware.md      #   firmware-länkar (TCL Tab 8 9048S m.fl.)
 ├── mac-app/             # TCL Root Helper (macOS)
 └── win-app/             # TCL Root Helper (Windows)
@@ -72,7 +73,7 @@ Paketering:
 2. Starta om till bootloader.
 3. Kontrollera lås (`fastboot getvar unlocked`).
 4. Lås upp: fastboot standard **eller** MediaTek `mtk da seccfg unlock`
-   (fallback: antumbra + DA/auth, verifierat på TCL Nxtpaper 14).
+   **eller** antumbra `seccfg unlock --da DA.bin` (verifierat på TCL Nxtpaper 14).
 5. Patcha boot.img med Magisk (manuellt på enheten).
 6. Flasha boot (`fastboot flash boot`).
 7. Starta om, verifiera root.
