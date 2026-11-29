@@ -26,6 +26,7 @@ class App(tk.Tk):
         self._log_queue: queue.Queue[str] = queue.Queue()
         self._dev: device.Device = device.Device(device.Mode.NONE)
         self._patched_img: str | None = None
+        self._da_path: str | None = None
 
         self._build_ui()
         self.after(100, self._drain_log)
@@ -58,6 +59,8 @@ class App(tk.Tk):
             ("2. Kontrollera lås", self._check_unlock),
             ("3. Lås upp (fastboot)", self._unlock),
             ("3b. Lås upp (MTK)", self._unlock_mtk),
+            ("3c. Välj DA-fil", self._choose_da),
+            ("3d. Lås upp (antumbra)", self._unlock_antumbra),
             ("4. Patcha boot (guide)", self._patch_guide),
             ("5. Välj patchad img", self._choose_img),
             ("6. Flasha boot", self._flash),
@@ -65,8 +68,8 @@ class App(tk.Tk):
         ]
         for i, (label, cmd) in enumerate(buttons):
             b = ttk.Button(steps_frame, text=label, command=cmd)
-            b.grid(row=i // 4, column=i % 4, sticky="ew", padx=4, pady=4)
-        for c in range(4):
+            b.grid(row=i // 5, column=i % 5, sticky="ew", padx=4, pady=4)
+        for c in range(5):
             steps_frame.columnconfigure(c, weight=1)
 
         # Loggruta
@@ -158,6 +161,29 @@ class App(tk.Tk):
         ):
             return
         self._run_async(steps.unlock_mediatek, self._log)
+
+    def _choose_da(self) -> None:
+        path = filedialog.askopenfilename(
+            title="Välj DA-fil (Download Agent)",
+            filetypes=[("Binary/DA", "*.bin *.da"), ("Alla filer", "*.*")],
+        )
+        if path:
+            self._da_path = path
+            self._log(f"Vald DA-fil: {path}")
+
+    def _unlock_antumbra(self) -> None:
+        if not self._da_path:
+            messagebox.showwarning("Ingen DA-fil", "Välj en DA-fil först (steg 3c).\n"
+                                   "Se docs/antumbra.md och resurser.md för var du hittar den.")
+            return
+        if not messagebox.askyesno(
+            "Lås upp (antumbra)",
+            "antumbra seccfg unlock RADERAR all data. Enheten ska vara i BROM/preloader.\n"
+            "OBS: UsbDk stöds INTE – använd WinUSB/LibUSB via Zadig.\n"
+            "Fortsätta?",
+        ):
+            return
+        self._run_async(steps.unlock_antumbra, self._da_path, self._log)
 
     def _patch_guide(self) -> None:
         res = steps.patch_instructions()

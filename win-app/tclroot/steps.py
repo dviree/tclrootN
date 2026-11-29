@@ -78,14 +78,45 @@ def unlock_mediatek(log: runner.LogSink) -> StepResult:
             "(penumbra) med DA+auth-filerna – verifierad metod för NXTPAPER.",
             manual=True,
         )
-    log("Kör mtkclient seccfg unlock. Anslut enheten i BROM/preloader-läge …")
+    log("Kör mtkclient seccfg unlock. Anslut enheten i BROM/preloader-läge ...")
     res = runner.run_streaming([mtk, "da", "seccfg", "unlock"], log=log, timeout=300)
     if res.ok:
         return StepResult(True, "seccfg unlock skickat. Starta om och kontrollera status.")
     return StepResult(
         False,
-        "mtkclient kom inte åt enheten (kontrollera UsbDk-drivrutin). Prova antumbra "
-        "(v1.1.0+) med DA+auth: det fungerade på TCL Nxtpaper 14 (9491G).",
+        "mtkclient kom inte åt enheten. Prova antumbra (v1.1.0+) med DA+auth: "
+        "det fungerade på TCL Nxtpaper 14 (9491G). Se docs/antumbra.md.",
+        manual=True,
+    )
+
+
+def unlock_antumbra(da_path: str, log: runner.LogSink) -> StepResult:
+    """MediaTek-upplåsning via antumbra (penumbra): `antumbra seccfg unlock --da <DA>`.
+
+    Verifierad metod på TCL Nxtpaper 14 (9491G). Kräver en Download Agent (DA)
+    för enheten och att enheten kan ladda DA-extensions. Enheten ska vara i
+    BROM/preloader. Se docs/antumbra.md.
+    """
+    ant = tools.find_tool("antumbra")
+    if not ant:
+        return StepResult(
+            False,
+            "antumbra saknas. Hämta den från github.com/shomykohai/penumbra "
+            "(releases) och lägg i PATH. Se docs/antumbra.md.",
+            manual=True,
+        )
+    if not da_path:
+        return StepResult(False, "Ingen DA-fil vald (--da krävs).", manual=True)
+    log("Kör antumbra seccfg unlock. Enheten ska vara i BROM/preloader ...")
+    res = runner.run_streaming(
+        [ant, "seccfg", "unlock", "--da", da_path], log=log, timeout=300
+    )
+    if res.ok:
+        return StepResult(True, "seccfg unlock skickat via antumbra. Starta om och kontrollera.")
+    return StepResult(
+        False,
+        "antumbra seccfg unlock misslyckades. Kontrollera DA/auth, drivrutiner "
+        "(WinUSB/LibUSB via Zadig, EJ UsbDk) och att DA-extensions bootade. Se docs/antumbra.md.",
         manual=True,
     )
 
