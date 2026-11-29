@@ -18,6 +18,17 @@ Externa värdar (MediaFire, S3, TCL-CDN m.m.) kan ändras eller försvinna.
 | Kinesiska konfigurationsfiler | <https://www.mediafire.com/file/gls9pzzsd3x3d7l/TCL_Model_CN.rar/file> |
 | Dekrypterade konfigurationsfiler | <https://www.mediafire.com/file/pk348ixlephsbc0/tcl-cn.zip/file> |
 
+## DA-payloads (för antumbra/penumbra)
+
+Mer trovärdig källa för Download Agents än MediaFire-zippen ovan: samma
+författare som penumbra, öppet git-repo (går att granska commit för commit).
+Fortfarande **overifierad** tills innehållet granskats mot din enhet.
+
+| Källa | Länk |
+|---|---|
+| mtk-payloads (shomykohai) | <https://github.com/shomykohai/mtk-payloads> |
+| penumbra (verktyget) | <https://github.com/shomykohai/penumbra> |
+
 ## TCL Mobile Upgrade
 
 | Verktyg | Länk |

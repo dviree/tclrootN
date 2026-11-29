@@ -11,8 +11,10 @@ enheten. Relevant för NXTPAPER 11 Plus (också MediaTek).
 
 ## Förutsättningar
 
-- En **Download Agent (DA)** för enheten (`--da DA.bin`). Se `tcl_da-auth-firehose.zip`
-  i [`resurser.md`](resurser.md).
+- En **Download Agent (DA)** för enheten (`--da DA.bin`). Källor i
+  [`resurser.md`](resurser.md): `tcl_da-auth-firehose.zip` (MediaFire), eller
+  **`shomykohai/mtk-payloads`** (samma författare som penumbra, öppet git-repo –
+  lättare att granska). Båda **overifierade** tills granskade.
 - Har enheten **DAA** krävs enhetens specifika DA. Har den **SLA** krävs engineering-
   preloader eller betald auth (penumbra har vissa SLA-nycklar, men inte för alla OEM).
 - Enheten ansluts i **BROM/preloader**-läge.
