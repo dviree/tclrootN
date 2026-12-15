@@ -8,12 +8,15 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 import tclroot as core
 import windows_tools
 import mtk_tools
+import usb_tools
+import subprocess
+import time
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title('tclrootN 0.4.0 — NXTPAPER 11 Plus')
-        self.geometry('820x690')
+        self.title('tclrootN 0.4.2 — NXTPAPER 11 Plus')
+        self.geometry('940x800')
         self.adb_identity = None
         self.antumbra_result = None
         self.antumbra_backup_result = None
@@ -21,26 +24,76 @@ class App(tk.Tk):
         self.mtk_probe_result = None
         self.mtk_backup_result = None
         self.mtk_cancel = threading.Event()
+        self.usb_stop = threading.Event()
         self.assets = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))/'assets'/'9469X1_X2'
         self.minsize(650,460)
         top=ttk.Frame(self,padding=16); top.pack(fill='x')
         ttk.Label(top,text='tclrootN',font=('TkDefaultFont',22,'bold')).pack(anchor='w')
         ttk.Label(top,text='9469X1 / 9469X2 · Windows companion for ADB, firmware and Magisk').pack(anchor='w')
         ttk.Label(top,text='Antumbra unlock experimental for 9469X; verify device and backups first.').pack(anchor='w',pady=(6,0))
+        self.usb_status=tk.StringVar(value='USB: initializing')
+        ttk.Label(top,textvariable=self.usb_status,wraplength=860).pack(anchor='w',pady=(4,0))
         buttons=ttk.Frame(self,padding=(16,0)); buttons.pack(fill='x')
         self.buttons=[]
-        for i,(label,fn) in enumerate([('Check Windows tools',self.setup_tools),('1. Identify tablet (ADB)',self.identify),('2. Antumbra diagnostic (Windows)',self.antumbra_probe),('3. Back up seccfg (Windows)',self.antumbra_backup),('4. Unlock seccfg (Windows)',self.antumbra_unlock),('5. Verify fastboot unlock',lambda:self.work(core.verify_unlock,self.adb_identity)),('MTKClient diagnostic',self.mtk_probe),('MTKClient back up seccfg',self.mtk_backup),('MTKClient unlock (experimental)',self.mtk_unlock),('Inventory firmware',self.inventory),('Inspect image / SHA-256',self.inspect),('Scan PLLK log',self.log),('ECID converter',self.ecid),('Patch local image copy',self.patch),('6. Flash patched Magisk image',self.flash),('Save report',self.save)]):
+        for i,(label,fn) in enumerate([('Check Windows tools',self.setup_tools),('Install UsbDk (offline)',self.install_driver),('Open MTKClient GUI',self.open_mtk_gui),('Open MTKClient CLI',self.open_mtk_cli),('1. Identify tablet (ADB)',self.identify),('2. Antumbra diagnostic (Windows)',self.antumbra_probe),('3. Back up seccfg (Windows)',self.antumbra_backup),('4. Unlock seccfg (Windows)',self.antumbra_unlock),('5. Verify fastboot unlock',lambda:self.work(core.verify_unlock,self.adb_identity)),('MTKClient diagnostic',self.mtk_probe),('MTKClient back up seccfg',self.mtk_backup),('MTKClient unlock (experimental)',self.mtk_unlock),('Inventory firmware',self.inventory),('Inspect image / SHA-256',self.inspect),('Scan PLLK log',self.log),('ECID converter',self.ecid),('Patch local image copy',self.patch),('6. Flash patched Magisk image',self.flash),('Save report',self.save)]):
             b=ttk.Button(buttons,text=label,command=fn); b.grid(row=i//2,column=i%2,sticky='ew',padx=4,pady=4); self.buttons.append(b)
         buttons.columnconfigure(0,weight=1); buttons.columnconfigure(1,weight=1)
-        self.cancel_button=ttk.Button(buttons,text='Cancel MTKClient diagnostic',command=self.mtk_cancel.set,state='disabled')
+        self.cancel_button=ttk.Button(buttons,text='Cancel diagnostic',command=self.mtk_cancel.set,state='disabled')
         self.cancel_button.grid(row=(len(self.buttons)+1)//2,column=0,columnspan=2,sticky='ew',padx=4,pady=4)
         frame=ttk.Frame(self,padding=16); frame.pack(fill='both',expand=True)
         self.output=tk.Text(frame,wrap='word',font=('TkFixedFont',10)); self.output.pack(side='left',fill='both',expand=True)
         scroll=ttk.Scrollbar(frame,command=self.output.yview); scroll.pack(side='right',fill='y'); self.output.configure(yscrollcommand=scroll.set)
         self.show('Connect an authorized tablet via USB or choose a local firmware file. See README.md for evidence and risks.')
+        if sys.platform == 'win32':
+            threading.Thread(target=self.monitor_usb,daemon=True).start()
+            self.protocol('WM_DELETE_WINDOW',self.close_app)
         if sys.platform == 'win32' and getattr(sys, 'frozen', False):
             self.show('Preparing embedded Windows tools offline...')
             self.work(windows_tools.setup)
+    def close_app(self):
+        if any(str(b.cget('state'))=='disabled' for b in self.buttons):
+            messagebox.showwarning('Operation running','Finish the active operation before closing. Diagnostics can be cancelled.')
+            return
+        self.usb_stop.set()
+        self.destroy()
+    def monitor_usb(self):
+        previous=None
+        while not self.usb_stop.is_set():
+            try:
+                rows=usb_tools.usb_snapshot()
+                text='USB: '+usb_tools.driver_status()+' | '+('; '.join(r['name']+' ['+r['id']+'] '+r['status'] for r in rows) or 'No matching device detected')
+            except Exception as e:
+                text='USB monitor: '+str(e)
+            if text!=previous:
+                try:self.after(0,lambda value=text:self.update_usb(value))
+                except (RuntimeError,tk.TclError):return
+                previous=text
+            self.usb_stop.wait(2)
+    def update_usb(self,value):
+        self.usb_status.set(value)
+        self.show(value)
+    def install_driver(self):
+        if sys.platform!='win32':return
+        if messagebox.askyesno('Install UsbDk','Install official UsbDk 1.0.22 x64 from the embedded verified MSI? Windows will ask for administrator approval. Disconnect your tablet first.'):
+            self.work(usb_tools.install_usbdk)
+    def _launch_mtk(self, gui):
+        folder=windows_tools.tools_dir()/'mtkclient'
+        exe=folder/('mtk_gui.exe' if gui else 'mtkclient.exe')
+        if not exe.is_file():raise RuntimeError('Embedded MTKClient executable missing.')
+        self.adb_identity=None
+        self.antumbra_result=self.antumbra_backup_result=None
+        self.mtk_probe_result=self.mtk_backup_result=None
+        if gui:
+            rc=subprocess.run([str(exe)],cwd=folder).returncode
+        else:
+            rc=subprocess.run([str(Path(__import__('os').environ['SystemRoot'])/'System32/cmd.exe'),'/d','/k','"' + str(exe) + '" --help'],cwd=folder,creationflags=subprocess.CREATE_NEW_CONSOLE).returncode
+        return {'tool_exit':rc,'note':'Identify tablet again before guided operations.'}
+    def open_mtk_gui(self):
+        if sys.platform=='win32' and messagebox.askyesno('Upstream MTKClient GUI','This is the original advanced MTKClient tool, outside the guided tclrootN safety checks. Use only your own tablet and do not write without verified backups. Continue?'):
+            self.work(self._launch_mtk,True)
+    def open_mtk_cli(self):
+        if sys.platform=='win32' and messagebox.askyesno('Upstream MTKClient CLI','Advanced standalone CLI; guided safety checks do not apply. Continue?'):
+            self.work(self._launch_mtk,False)
     def show(self,result):
         self.output.insert('end', (result if isinstance(result,str) else json.dumps(result,indent=2))+'\n\n'); self.output.see('end')
     def work(self,fn,*args):
@@ -89,9 +142,11 @@ class App(tk.Tk):
         if args:
             self.antumbra_result=None
             self.antumbra_backup_result=None
+            self.mtk_cancel.clear()
+            self.cancel_button.configure(state='normal')
             self.work(self._antumbra_probe,*args)
     def _antumbra_probe(self,*args):
-        result=core.antumbra_diagnostic(*args,self.adb_identity)
+        result=core.antumbra_diagnostic(*args,self.adb_identity,self.mtk_output,self.mtk_cancel)
         self.antumbra_result=result if result['compatible_probe'] else None
         self.antumbra_backup_result=None
         return result
@@ -105,7 +160,7 @@ class App(tk.Tk):
             self.antumbra_backup_result=None
             self.work(self._antumbra_backup,*args,path)
     def _antumbra_backup(self,*args):
-        result=core.antumbra_backup(*args[:3],self.adb_identity,self.antumbra_result,args[3])
+        result=core.antumbra_backup(*args[:3],self.adb_identity,self.antumbra_result,args[3],self.mtk_output)
         self.antumbra_backup_result=result
         return result
     def antumbra_unlock(self):
@@ -125,7 +180,7 @@ class App(tk.Tk):
         backup=self.antumbra_backup_result
         self.antumbra_result=None
         self.antumbra_backup_result=None
-        self.work(core.antumbra_unlock,*args,self.adb_identity,diagnostic,backup,phrase)
+        self.work(core.antumbra_unlock,*args,self.adb_identity,diagnostic,backup,phrase,self.mtk_output)
     def mtk_inputs(self):
         if sys.platform != 'win32' or not self.adb_identity:
             messagebox.showerror('MTKClient','Windows and ADB identification of the 9469X are required.')
@@ -231,6 +286,10 @@ if __name__=='__main__':
             subprocess.run([result[tool], '--version'], check=True, capture_output=True, timeout=30)
         subprocess.run([result['antumbra'], '--version'], check=True, capture_output=True, timeout=30)
         subprocess.run([str(mtk_tools.executable()), '--help'], check=True, capture_output=True, timeout=60)
+        gui_marker=marker.with_name('mtk-gui-ok.txt')
+        gui_marker.unlink(missing_ok=True)
+        subprocess.run([str(windows_tools.tools_dir()/'mtkclient'/'mtk_gui.exe'), '--ui-self-test', str(gui_marker)], check=True, timeout=120)
+        if not gui_marker.is_file():raise RuntimeError('MTKClient GUI smoke test failed')
         marker.write_text('offline-ok', encoding='utf-8')
     else:
         App().mainloop()
