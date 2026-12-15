@@ -15,17 +15,25 @@ The archive's `9465X` configuration refers to `9465G` and a DA version absent fr
 
 ## Windows Offline AIO release
 
-Download `tclrootN-Offline-AIO.exe` from [GitHub Releases](https://github.com/dviree/tclrootN/releases). No Python installation or internet connection is needed at runtime, even on first launch. ADB, fastboot, their Windows DLLs, Antumbra v1.1.0, MTKClient from upstream tag v2.1.4.1 and the model-labeled DA/AUTH files are embedded. The executable verifies and extracts tools into a versioned cache under `%LOCALAPPDATA%\\tclrootN\\tools`; **Check Windows tools** verifies the embedded files again. Third-party notices and source links are included in that directory. The build downloads tools from their official sources and checks Antumbra's pinned SHA-256. CI tests the packaged tools with an empty cache before publishing.
+Download `tclrootN-Offline-AIO.exe` from [GitHub Releases](https://github.com/dviree/tclrootN/releases). No Python installation or internet connection is needed at runtime, even on first launch. ADB, fastboot, their Windows DLLs, Antumbra v1.1.0, MTKClient from upstream tag v2.1.4.1 and the model-labeled DA/AUTH files are embedded. The upstream MTKClient GUI and CLI, verified UsbDk x64 installer, live Antumbra logs and passive USB monitoring are included. The executable verifies and extracts tools into a versioned cache under `%LOCALAPPDATA%\\tclrootN\\tools`; **Check Windows tools** verifies the embedded files again. Third-party notices and source links are included in that directory. The build downloads tools from their official sources and checks Antumbra's pinned SHA-256. CI tests the packaged tools with an empty cache before publishing.
 
-USB drivers, matching stock firmware and a Magisk-patched image are still separate requirements. The unsigned executable and experimental unlock have not been verified on physical hardware.
+Signed OEM USB drivers may still be needed; matching stock firmware and a Magisk-patched image are separate requirements. The unsigned executable and experimental unlock have not been verified on physical hardware.
 
 The manual setup instructions below are for running from source.
 
 Desktop and CLI toolkit for the TCL NXTPAPER 11 Plus (9469X, 9469X1, 9469X2). **Bootloader unlocking is not confirmed on this model.** The Windows app can attempt the Antumbra `seccfg unlock` method with model-specific DA/AUTH files. It can flash a Magisk-patched image only when fastboot explicitly reports an unlocked bootloader and its serial matches the previously identified ADB tablet. Use only with a device you own.
 
+## Portable controls
+
+- **Install UsbDk (offline)**: verifies the embedded MSI and requests UAC; no silent or automatic driver changes.
+- **Open MTKClient GUI / CLI**: launch the original advanced tools with explicit confirmation; guided tclrootN safeguards do not apply inside these tools. Close them before resuming the guided workflow.
+- USB status polls Windows PnP and shows matching MediaTek/TCL/Google device identifiers, names, status, and UsbDk service registration. Brief USB transitions can be missed; PnP names are not proof of device identity or boot mode.
+- Antumbra and MTKClient stream available stdout/stderr. Read-only diagnostics can be cancelled; backup/unlock operations cannot be cancelled through the GUI. A tool may buffer its own output.
+- CI tests the embedded GUI without hardware and verifies the UsbDk MSI hash; it does not install a kernel driver or test actual bootloader unlock.
+
 ## Windows + MTKClient (experimental)
 
-The [official MTKClient project](https://github.com/bkerler/mtkclient/tree/v2.1.4.1) is built from source, not from an unverified portable archive. [MTKClientPortable](https://github.com/the-curious-2025/MTKClientPortable) was reviewed as a reference only. Install [official UsbDk x64](https://github.com/daynix/UsbDk/releases) and the proper MediaTek USB port driver separately before use.
+The [official MTKClient project](https://github.com/bkerler/mtkclient/tree/v2.1.4.1) is built from source, not from an unverified portable archive. [MTKClientPortable](https://github.com/the-curious-2025/MTKClientPortable) was reviewed as a reference only. Install the embedded official UsbDk x64 MSI using **Install UsbDk (offline)**; Windows asks for administrator approval. The installer hash is pinned to the Microsoft winget manifest. If the stock MediaTek port driver is missing, obtain a signed OEM driver separately.
 
 1. Identify the authorized tablet with ADB, then power it off and unplug USB.
 2. Start **MTKClient diagnostic**, then reconnect the powered-off tablet. For MT6789, upstream recommends preloader mode without pressing buttons. A 4PDA report of Volume Up + Power in BROM applies to 9466X, not verified on 9469X.
