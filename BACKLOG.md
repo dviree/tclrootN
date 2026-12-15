@@ -8,7 +8,7 @@ innan du avslutar om arbete återstår.
 ## >RESUME HERE
 
 **Sammanslagning klar (lokalt):** grenen `portable-complete` (GPT:s enhetliga
-offline-AIO + dina riktiga DA/AUTH-assets) är inslagen i
+offline-AIO + overifierade DA/AUTH-assets, ursprung ej bekräftat) är inslagen i
 `claude/friendly-heisenberg-gsw4bg`. Primär app är `app.py` + `tclroot.py` i
 roten, riktad mot 9469X (11 Plus) med `assets/9469X1_X2/` (DA+AUTH, SHA-256 i
 manifest). `mac-app/`/`win-app/` är nu **legacy**.

@@ -2,7 +2,7 @@
 
 ## TCL NXTPAPER 11 family files
 
-The `assets/` folder contains four model-labeled DA/AUTH pairs extracted from the user-supplied TCL service archive. See [`assets/manifest.json`](assets/manifest.json) for exact SHA-256 hashes and scatter-derived `seccfg` sizes. The current GUI's guided unlock workflow is **only for 9469X1/X2**. Use the upstream [Penumbra / Antumbra](https://github.com/shomykohai/penumbra) project directly for research on other models. No model has been verified on connected hardware by this repository.
+The `assets/` folder contains four model-labeled DA/AUTH pairs. `manifest.json` claims they come from a `tcl_da-auth-firehose(1).zip`, but their **provenance and authenticity are unverified** — treat them as untrusted external files. See [`assets/manifest.json`](assets/manifest.json) for the recorded SHA-256 hashes and scatter-derived `seccfg` sizes. The current GUI's guided unlock workflow is **only for 9469X1/X2**. Use the upstream [Penumbra / Antumbra](https://github.com/shomykohai/penumbra) project directly for research on other models. No model has been verified on connected hardware by this repository.
 
 | Product | Model in source archive | DA/AUTH folder | `seccfg` size |
 | --- | --- | --- | ---: |
@@ -45,7 +45,7 @@ The TCL DA/AUTH pair is supplied to MTKClient as an experimental loader/auth com
 
 ## Windows + Antumbra v1.1.0
 
-The user-supplied TCL archive contains `9469X1_X2` DA and AUTH files; the GUI selects that model's decrypted DA/AUTH pair, with SHA-256 checks. Its scatter identifies `seccfg` as a 524288-byte partition; its `flash.xml` points to another device and is excluded. File labels and hashes do **not** prove that the DA will load on a particular firmware or that `seccfg unlock` will unlock this tablet. The Reddit commenter reported success on **9491G** with Antumbra but did not publish their exact command; `seccfg unlock` is an inference from Antumbra's official documentation. The offline release embeds the official Antumbra executable; source checkouts do not include it.
+The unverified TCL archive (per `manifest.json`) contains `9469X1_X2` DA and AUTH files; the GUI selects that model's decrypted DA/AUTH pair, with SHA-256 checks. Its scatter identifies `seccfg` as a 524288-byte partition; its `flash.xml` points to another device and is excluded. File labels and hashes do **not** prove that the DA will load on a particular firmware or that `seccfg unlock` will unlock this tablet. The Reddit commenter reported success on **9491G** with Antumbra but did not publish their exact command; `seccfg unlock` is an inference from Antumbra's official documentation. The offline release embeds the official Antumbra executable; source checkouts do not include it.
 
 1. Install [Python 3 for Windows](https://www.python.org/downloads/windows/), [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools), and the appropriate MediaTek USB driver. Download `antumbra.exe` **v1.1.0** from [Penumbra's official release](https://github.com/shomykohai/penumbra/releases/tag/v1.1.0). The app verifies SHA-256 `d7f12b2d03687c79bb24cccd01e96cc5a9fb960fb9de42470b74ab788c61ecbb` before running it.
 2. Double-click `run_windows.cmd` for the GUI. To build a standalone `.exe` on Windows, install PyInstaller using `py -3 -m pip install pyinstaller` and double-click `build_windows.cmd`; the result is `dist\tclrootN.exe`. The `.exe` has not been built or tested on a Windows device here.

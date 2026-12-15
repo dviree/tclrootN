@@ -11,7 +11,8 @@ Projektet har två linjer som nu är sammanslagna på grenen
 `claude/friendly-heisenberg-gsw4bg`:
 
 1. **Portable AIO (primär)** – en enhetlig app i repo-roten, riktad mot
-   NXTPAPER 11 Plus (9469X1/X2), med dina riktiga DA/AUTH-filer i `assets/`.
+   NXTPAPER 11 Plus (9469X1/X2), med **overifierade** DA/AUTH-filer i `assets/`
+   (ursprung ej bekräftat – se not nedan).
 2. **Research/docs + minnesfiler** – `docs/`, `.trail/`, minnesfiler.
 3. **Legacy-prototyper** – `mac-app/`, `win-app/` (ersatta, kvar som referens).
 
@@ -24,7 +25,7 @@ tclrootN/
 ├── usb_tools.py         # Windows PnP/USB-status, UsbDk offline-installer-hash
 ├── windows_tools.py     # offline-cache: verifiera/extrahera bundlade verktyg
 ├── process_logs.py      # avbrytbar live-logg-läsare för subprocess
-├── assets/              # DINA DA/AUTH-filer per modell + manifest.json (SHA-256)
+├── assets/              # DA/AUTH-filer per modell (OVERIFIERADE) + manifest.json (SHA-256)
 │   ├── 9469X1_X2/       #   NXTPAPER 11 Plus (MT6789) – appens målmodell
 │   ├── 9466X/           #   NXTPAPER 11 (MT6771)
 │   ├── 9465X/           #   NXTPAPER 11 Gen 2 (MT6768)
@@ -95,6 +96,8 @@ app fungerar fortfarande. Tas bort när portable-appen bekräftats räcka.
 - Portable kärnlogik: 12/12 tester gröna (6 core + 4 portable + legacy 12+12).
 - GUI + faktisk flashning: ej körd i byggmiljö (Linux, ingen hårdvara).
 - TCL-specifik unlock för 11 Plus (9469X): **ej verifierad** på hårdvara.
-- DA/AUTH i `assets/`: dina egna filer, SHA-256 i `manifest.json`, men
-  **inte bevisade** att ladda/låsa upp på en viss firmware.
+- DA/AUTH i `assets/`: **overifierade** filer som GPT la in. `manifest.json`
+  påstår källan `tcl_da-auth-firehose(1).zip`, men proveniens och äkthet är
+  **inte bekräftade** (användaren uppger att de inte är dennes egna). SHA-256
+  finns i manifestet, men filerna är **inte bevisade** att ladda/låsa upp.
 - trailcode: installerat (v0.30.5), wire:at för Claude Code.
