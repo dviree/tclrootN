@@ -12,6 +12,8 @@ import usb_tools
 import subprocess
 import time
 
+REBOOT_HELP = "TCL NXTPAPER 11 Plus (9469X1/X2) — restart and connection help\n\nNormal restart: hold Power + Volume Up while Android is running, then select Restart.\nForced shutdown: if frozen, hold Power alone for at least 8 seconds until the tablet switches off. Release it, then hold Power again to restart.\nFor MTKClient/Antumbra diagnostics: identify via ADB first. Once no operation is running, unplug USB and power off completely (Power + Volume Up > Power off). Start the diagnostic on the PC, then connect USB without pressing any tablet buttons. MT6789 uses preloader mode according to MTKClient documentation; exact 9469X compatibility is unverified.\nIf connection fails, cancel the diagnostic before disconnecting or restarting. Never reboot or unplug during a partition write. Do not select Wipe data/Factory reset in Recovery.\nSources: TCL 9469X user manual (Power/Lock key, troubleshooting); upstream MTKClient README."
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -35,7 +37,7 @@ class App(tk.Tk):
         ttk.Label(top,textvariable=self.usb_status,wraplength=860).pack(anchor='w',pady=(4,0))
         buttons=ttk.Frame(self,padding=(16,0)); buttons.pack(fill='x')
         self.buttons=[]
-        for i,(label,fn) in enumerate([('Check Windows tools',self.setup_tools),('Install UsbDk (offline)',self.install_driver),('Open MTKClient GUI',self.open_mtk_gui),('Open MTKClient CLI',self.open_mtk_cli),('1. Identify tablet (ADB)',self.identify),('2. Antumbra diagnostic (Windows)',self.antumbra_probe),('3. Back up seccfg (Windows)',self.antumbra_backup),('4. Unlock seccfg (Windows)',self.antumbra_unlock),('5. Verify fastboot unlock',lambda:self.work(core.verify_unlock,self.adb_identity)),('MTKClient diagnostic',self.mtk_probe),('MTKClient back up seccfg',self.mtk_backup),('MTKClient unlock (experimental)',self.mtk_unlock),('Inventory firmware',self.inventory),('Inspect image / SHA-256',self.inspect),('Scan PLLK log',self.log),('ECID converter',self.ecid),('Patch local image copy',self.patch),('6. Flash patched Magisk image',self.flash),('Save report',self.save)]):
+        for i,(label,fn) in enumerate([('Restart / connection help',self.reboot_help),('Check Windows tools',self.setup_tools),('Install UsbDk (offline)',self.install_driver),('Open MTKClient GUI',self.open_mtk_gui),('Open MTKClient CLI',self.open_mtk_cli),('1. Identify tablet (ADB)',self.identify),('2. Antumbra diagnostic (Windows)',self.antumbra_probe),('3. Back up seccfg (Windows)',self.antumbra_backup),('4. Unlock seccfg (Windows)',self.antumbra_unlock),('5. Verify fastboot unlock',lambda:self.work(core.verify_unlock,self.adb_identity)),('MTKClient diagnostic',self.mtk_probe),('MTKClient back up seccfg',self.mtk_backup),('MTKClient unlock (experimental)',self.mtk_unlock),('Inventory firmware',self.inventory),('Inspect image / SHA-256',self.inspect),('Scan PLLK log',self.log),('ECID converter',self.ecid),('Patch local image copy',self.patch),('6. Flash patched Magisk image',self.flash),('Save report',self.save)]):
             b=ttk.Button(buttons,text=label,command=fn); b.grid(row=i//2,column=i%2,sticky='ew',padx=4,pady=4); self.buttons.append(b)
         buttons.columnconfigure(0,weight=1); buttons.columnconfigure(1,weight=1)
         self.cancel_button=ttk.Button(buttons,text='Cancel diagnostic',command=self.mtk_cancel.set,state='disabled')
@@ -44,12 +46,15 @@ class App(tk.Tk):
         self.output=tk.Text(frame,wrap='word',font=('TkFixedFont',10)); self.output.pack(side='left',fill='both',expand=True)
         scroll=ttk.Scrollbar(frame,command=self.output.yview); scroll.pack(side='right',fill='y'); self.output.configure(yscrollcommand=scroll.set)
         self.show('Connect an authorized tablet via USB or choose a local firmware file. See README.md for evidence and risks.')
+        self.show(REBOOT_HELP)
         if sys.platform == 'win32':
             threading.Thread(target=self.monitor_usb,daemon=True).start()
             self.protocol('WM_DELETE_WINDOW',self.close_app)
         if sys.platform == 'win32' and getattr(sys, 'frozen', False):
             self.show('Preparing embedded Windows tools offline...')
             self.work(windows_tools.setup)
+    def reboot_help(self):
+        messagebox.showinfo('TCL NXTPAPER restart and connection help',REBOOT_HELP)
     def close_app(self):
         if any(str(b.cget('state'))=='disabled' for b in self.buttons):
             messagebox.showwarning('Operation running','Finish the active operation before closing. Diagnostics can be cancelled.')
