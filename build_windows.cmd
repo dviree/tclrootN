@@ -1,5 +1,7 @@
 @echo off
 cd /d "%~dp0"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0build_mtkclient.ps1"
+if errorlevel 1 exit /b 1
 py -3 windows_tools.py
 if errorlevel 1 exit /b 1
 py -3 -m PyInstaller --noconfirm --clean --onefile --windowed --name tclrootN-Offline-AIO --add-data "assets;assets" --add-data "bundled_tools;bundled_tools" app.py
