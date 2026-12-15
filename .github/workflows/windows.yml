@@ -1,8 +1,13 @@
-name: Build Windows app
+name: Build and release Windows AIO
 on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: windows-aio-${{ github.sha }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: windows-latest
@@ -12,12 +17,33 @@ jobs:
         with:
           python-version: '3.12'
       - name: Test
-        run: python -m unittest discover -s tests -v
+        run: |
+          python -m unittest discover -s tests -v
+          python -m compileall -q app.py tclroot.py windows_tools.py
       - name: Build executable
         run: |
           python -m pip install pyinstaller
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name tclrootN --add-data "assets;assets" app.py
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name tclrootN-AIO --add-data "assets;assets" app.py
+          if (-not (Test-Path dist/tclrootN-AIO.exe)) { throw "Missing executable" }
+          $hash = (Get-FileHash dist/tclrootN-AIO.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  tclrootN-AIO.exe" | Set-Content dist/SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
-          name: tclrootN-windows
-          path: dist/tclrootN.exe
+          name: tclrootN-windows-AIO
+          path: |
+            dist/tclrootN-AIO.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Publish experimental release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v0.4.0-aio-" + $env:GITHUB_SHA.Substring(0,12)
+          gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release already exists: $tag"
+          } else {
+            gh release create $tag dist/tclrootN-AIO.exe dist/SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "tclrootN Windows AIO ($tag)" --notes "Single unsigned Windows x64 executable. Click Setup Windows tools to fetch official ADB, fastboot and hash-verified Antumbra. USB drivers and matching stock firmware/Magisk are separate. Experimental: hardware unlock not verified. See README before use."
+            if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }
+          }
