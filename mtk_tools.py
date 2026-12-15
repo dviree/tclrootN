@@ -64,8 +64,8 @@ def diagnostic(da, auth, identity, output, cancel):
     result = command(["printgpt"], da, auth, output, cancel=cancel)
     text = result["output"]
     result["compatible_probe"] = (result["exit_code"] == 0 and
-        bool(re.search(r"\\bMT6789\\b", text, re.I)) and
-        bool(re.search(r"\\bseccfg\\b", text, re.I)))
+        bool(re.search(r"\bMT6789\b", text, re.I)) and
+        bool(re.search(r"\bseccfg\b", text, re.I)))
     result.update(model=identity["properties"]["ro.product.model"], serial=identity["serial"],
                   checked_at=time.time())
     return result
