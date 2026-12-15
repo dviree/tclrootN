@@ -43,7 +43,7 @@ def powershell(script, timeout=15, env=None):
         raise RuntimeError("Windows only")
     exe = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
     return subprocess.run([str(exe), "-NoProfile", "-NonInteractive", "-Command", script],
-        capture_output=True, text=True, errors="replace", timeout=timeout, env=env,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, env=env,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 def install_usbdk():
@@ -73,7 +73,8 @@ ConvertTo-Json -InputObject $devices -Compress
     result = powershell(script)
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or "PnP query failed")
-    rows = json.loads(result.stdout.strip() or "[]")
+    rows = json.loads(result.stdout.strip().lstrip("\ufeff") or "[]")
+    if isinstance(rows, dict): rows = [rows]
     return [{"name": x.get("FriendlyName") or "Unknown USB device",
              "id": (x.get("InstanceId") or "").split("\\")[1] if "\\" in (x.get("InstanceId") or "") else "",
              "status": x.get("Status") or "Unknown"} for x in rows]
