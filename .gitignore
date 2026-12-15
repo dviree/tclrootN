@@ -1,7 +1,20 @@
 __pycache__/
-*.pyc
+*.py[cod]
+*.img
+*.mbn
+*.elf
+*.log
+*.zip
+*.spec
+build/
+dist/
 mac-app/dist/
 win-app/dist/
 win-app/build/
-*.spec
 .DS_Store
+
+# Behåll de modell-märkta DA/AUTH-assetsen (undantag från *.bin/*.auth ovan)
+*.bin
+*.auth
+!assets/**/*.bin
+!assets/**/*.auth
