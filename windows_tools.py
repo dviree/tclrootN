@@ -42,7 +42,9 @@ def install_bundled():
             temp.unlink(missing_ok=True)
     if not (platform_exe("adb") and platform_exe("fastboot") and antumbra_exe()):
         raise RuntimeError("Bundled tools incomplete")
-    return {"status": "Offline tools ready", "adb": platform_exe("adb"), "fastboot": platform_exe("fastboot"), "antumbra": antumbra_exe(), "note": "USB drivers may still need installation."}
+    from usb_tools import USBDK_REL, verify_msi
+    verify_msi(root / USBDK_REL)
+    return {"status": "Offline tools ready", "adb": platform_exe("adb"), "fastboot": platform_exe("fastboot"), "antumbra": antumbra_exe(), "note": "Install embedded UsbDk from the GUI; OEM drivers may still be needed."}
 
 
 def platform_exe(tool):
@@ -93,6 +95,8 @@ def download_tools(root):
 def prepare_bundle():
     root = Path(__file__).resolve().parent / "bundled_tools"
     download_tools(root)
+    from usb_tools import prepare
+    prepare(root)
     _download("https://raw.githubusercontent.com/shomykohai/penumbra/v1.1.0/LICENSE", root / "ANTUMBRA-LICENSE.txt")
     (root / "SOURCES.txt").write_text(
         "Antumbra v1.1.0 (AGPL-3.0-or-later): https://github.com/shomykohai/penumbra/tree/v1.1.0\n"
