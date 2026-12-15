@@ -6,6 +6,7 @@ import threading
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 import tclroot as core
+import windows_tools
 
 class App(tk.Tk):
     def __init__(self):
@@ -15,7 +16,7 @@ class App(tk.Tk):
         self.adb_identity = None
         self.antumbra_result = None
         self.antumbra_backup_result = None
-        self.antumbra_exe = None
+        self.antumbra_exe = windows_tools.antumbra_exe() if sys.platform == 'win32' else None
         self.assets = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))/'assets'/'9469X1_X2'
         self.minsize(650,460)
         top=ttk.Frame(self,padding=16); top.pack(fill='x')
@@ -24,7 +25,7 @@ class App(tk.Tk):
         ttk.Label(top,text='Antumbra unlock experimental for 9469X; verify device and backups first.').pack(anchor='w',pady=(6,0))
         buttons=ttk.Frame(self,padding=(16,0)); buttons.pack(fill='x')
         self.buttons=[]
-        for i,(label,fn) in enumerate([('1. Identify tablet (ADB)',self.identify),('2. Antumbra diagnostic (Windows)',self.antumbra_probe),('3. Back up seccfg (Windows)',self.antumbra_backup),('4. Unlock seccfg (Windows)',self.antumbra_unlock),('5. Verify fastboot unlock',lambda:self.work(core.verify_unlock,self.adb_identity)),('Inventory firmware',self.inventory),('Inspect image / SHA-256',self.inspect),('Scan PLLK log',self.log),('ECID converter',self.ecid),('Patch local image copy',self.patch),('6. Flash patched Magisk image',self.flash),('Save report',self.save)]):
+        for i,(label,fn) in enumerate([('Setup Windows tools',self.setup_tools),('1. Identify tablet (ADB)',self.identify),('2. Antumbra diagnostic (Windows)',self.antumbra_probe),('3. Back up seccfg (Windows)',self.antumbra_backup),('4. Unlock seccfg (Windows)',self.antumbra_unlock),('5. Verify fastboot unlock',lambda:self.work(core.verify_unlock,self.adb_identity)),('Inventory firmware',self.inventory),('Inspect image / SHA-256',self.inspect),('Scan PLLK log',self.log),('ECID converter',self.ecid),('Patch local image copy',self.patch),('6. Flash patched Magisk image',self.flash),('Save report',self.save)]):
             b=ttk.Button(buttons,text=label,command=fn); b.grid(row=i//2,column=i%2,sticky='ew',padx=4,pady=4); self.buttons.append(b)
         buttons.columnconfigure(0,weight=1); buttons.columnconfigure(1,weight=1)
         frame=ttk.Frame(self,padding=16); frame.pack(fill='both',expand=True)
@@ -43,6 +44,11 @@ class App(tk.Tk):
     def done(self,result):
         self.show(result)
         for b in self.buttons:b.configure(state='normal')
+    def setup_tools(self):
+        if sys.platform != 'win32':
+            messagebox.showerror('Windows only', 'Use your operating system package manager.'); return
+        if messagebox.askyesno('Download official tools', 'Download Android Platform-Tools from Google and Antumbra v1.1.0 from GitHub? By continuing you accept the Android SDK terms (https://developer.android.com/tools/releases/platform-tools). USB drivers are separate.'):
+            self.work(windows_tools.setup)
     def identify(self):
         self.work(self._identify)
     def _identify(self):
@@ -56,6 +62,8 @@ class App(tk.Tk):
             messagebox.showerror('Windows only','Antumbra v1.1.0 in this workflow requires Windows.');return None
         if not self.adb_identity:
             messagebox.showerror('Identify tablet','Identify the 9469X tablet through ADB first.');return None
+        if not self.antumbra_exe:
+            self.antumbra_exe=windows_tools.antumbra_exe()
         if not self.antumbra_exe:
             self.antumbra_exe=filedialog.askopenfilename(title='Select official Antumbra v1.1.0 antumbra.exe',filetypes=[('Windows executable','*.exe')])
         if not self.antumbra_exe:return None
