@@ -18,7 +18,8 @@ try {
     git rev-parse HEAD | Set-Content (Join-Path $dest 'COMMIT.txt')
     Assert-Exit
     New-Item -ItemType Directory -Force (Join-Path $root 'dist') | Out-Null
-    git archive --format=zip --output=(Join-Path $root 'dist/MTKClient-source.zip') HEAD
+    $archive = Join-Path $root 'dist/MTKClient-source.zip'
+    git archive --format=zip "--output=$archive" HEAD
     Assert-Exit
 } finally { Pop-Location }
 & (Join-Path $dest 'mtkclient.exe') --help
