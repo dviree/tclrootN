@@ -15,7 +15,8 @@ ANTUMBRA_SHA = "d7f12b2d03687c79bb24cccd01e96cc5a9fb960fb9de42470b74ab788c61ecbb
 
 def tools_dir():
     base = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local"))) / "tclrootN" / "tools"
-    return base / "offline-v1" if bundled_dir().is_dir() else base
+    manifest = bundled_dir() / "manifest.json"
+    return base / ("offline-" + hashlib.sha256(manifest.read_bytes()).hexdigest()[:16]) if manifest.is_file() else base
 
 def bundled_dir():
     return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "bundled_tools"
