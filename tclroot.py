@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -117,7 +118,11 @@ def verify_unlock(identity):
             'note':'Root still requires Magisk and verification on Android.'}
 
 def run(tool, args):
-    executable = shutil.which(tool)
+    executable = None
+    if sys.platform == 'win32':
+        from windows_tools import platform_exe
+        executable = platform_exe(tool)
+    executable = executable or shutil.which(tool)
     if not executable:
         for base in (Path.home()/'Library/Android/sdk/platform-tools', Path('/opt/homebrew/bin'), Path('/usr/local/bin')):
             candidate = base/tool
