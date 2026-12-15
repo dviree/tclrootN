@@ -74,8 +74,12 @@ antumbra peek 0x0 0x20000 brom.bin --da DA.bin
 
 ```sh
 # Låser upp / låser seccfg-partitionen
-antumbra seccfg <unlock|lock> --da DA.bin
+antumbra seccfg <unlock|lock> --da DA.bin --auth AUTH.auth
 ```
+
+> **OBS:** TCL-enheter med DAA/SLA kräver **både** `--da` och `--auth`. Portable-
+> appen (`tclroot.py`) kör mot `assets/9469X1_X2/` med det dekrypterade DA+AUTH-
+> paret och SHA-256-kontroll. Enbart `--da` räcker inte på dessa enheter.
 
 ⚠️ **Varningar (från dokumentationen):**
 - `seccfg unlock` kräver att enheten kan **ladda DA-extensions** (annars händer

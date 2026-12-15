@@ -3,84 +3,98 @@
 Arkitektur-blueprint för `tclrootN`. Uppdatera när strukturen ändras så att nya
 sessioner slipper skanna hela repot.
 
-_Senast uppdaterad: 2026-11-28_
+_Senast uppdaterad: 2026-12-15_
 
 ## Översikt
 
+Projektet har två linjer som nu är sammanslagna på grenen
+`claude/friendly-heisenberg-gsw4bg`:
+
+1. **Portable AIO (primär)** – en enhetlig app i repo-roten, riktad mot
+   NXTPAPER 11 Plus (9469X1/X2), med dina riktiga DA/AUTH-filer i `assets/`.
+2. **Research/docs + minnesfiler** – `docs/`, `.trail/`, minnesfiler.
+3. **Legacy-prototyper** – `mac-app/`, `win-app/` (ersatta, kvar som referens).
+
 ```
 tclrootN/
+├── app.py               # PRIMÄR: Tkinter-GUI (portable AIO)
+├── tclroot.py           # PRIMÄR: CLI + kärnlogik (unlock/flash/patch/ecid/sha)
+├── mtk_tools.py         # MTKClient-integration (bygge/launch/seccfg-backup)
+├── mtk_gui_launcher.py  # startar upstream MTKClient GUI/CLI
+├── usb_tools.py         # Windows PnP/USB-status, UsbDk offline-installer-hash
+├── windows_tools.py     # offline-cache: verifiera/extrahera bundlade verktyg
+├── process_logs.py      # avbrytbar live-logg-läsare för subprocess
+├── assets/              # DINA DA/AUTH-filer per modell + manifest.json (SHA-256)
+│   ├── 9469X1_X2/       #   NXTPAPER 11 Plus (MT6789) – appens målmodell
+│   ├── 9466X/           #   NXTPAPER 11 (MT6771)
+│   ├── 9465X/           #   NXTPAPER 11 Gen 2 (MT6768)
+│   └── 9465X6_X7/       #   NXTPAPER 11 Gen 2 (MT6768)
+├── build_windows.cmd / run_windows.cmd / build_windows... # Windows-paketering
+├── build_mtkclient.ps1  # bygger officiell MTKClient från källa
+├── build_macos_app.sh   # → dist/tclrootN.app
+├── .github/workflows/windows.yml  # CI: testar bundlade verktyg utan hårdvara
+├── tests/
+│   ├── test_core.py     #   kärnlogik + flash-spärrar (6 st)
+│   └── test_portable.py #   offline-verktyg, USB, live-logg (4 st)
+├── docs/                # research (källa: r/androidroot-guide)
+│   ├── resurser.md      #   alla länkar, ordnade (overifierade)
+│   ├── fynd.md          #   tekniska fynd (OEMBIN 7B3C01, PROINFO, ECID, MTK-unlock)
+│   ├── verktyg.md       #   verktyg (mtkclient, antumbra, qdl/edl, Magisk, DSU)
+│   ├── antumbra.md      #   antumbra/penumbra CLI-referens (verbatim) + varningar
+│   ├── firmware.md      #   firmware-länkar (TCL Tab 8 9048S m.fl.)
+│   └── upstream.md      #   upstream-noteringar
 ├── CLAUDE.md            # stående instruktioner + minnesrutin
 ├── BACKLOG.md           # uppgifter, buggar, idéer, >RESUME HERE
 ├── SNAPSHOT.md          # denna fil
-├── README.md            # projektöversikt + varningar
-├── .claude/
-│   ├── settings.json    # trailcode SessionStart-hook (delad)
-│   ├── settings.local.json # trailcode statusline + allowlist (personlig, gitignored)
-│   └── commands/plan.md # /plan-kommandot
+├── README.md            # projektöversikt + varningar + docs-pekare
+├── .claude/             # trailcode SessionStart-hook + /plan
 ├── .trail/              # trailcode: hooks-shim, README, learnings/, cache/ (ignorerad)
-├── docs/                # research (källa: r/androidroot-guide)
-│   ├── resurser.md      #   alla länkar, ordnade (overifierade)
-│   ├── fynd.md          #   tekniska fynd (OEMBIN, PROINFO, ECID, MTK-unlock)
-│   ├── verktyg.md       #   verktyg (mtkclient, antumbra, qdl/edl, Magisk, DSU)
-│   ├── antumbra.md      #   antumbra/penumbra CLI-referens (verbatim) + varningar
-│   └── firmware.md      #   firmware-länkar (TCL Tab 8 9048S m.fl.)
-├── mac-app/             # TCL Root Helper (macOS)
-└── win-app/             # TCL Root Helper (Windows)
+├── mac-app/             # LEGACY: TCL Root Helper (macOS, tkinter) – ersatt
+└── win-app/             # LEGACY: TCL Root Helper (Windows, tkinter) – ersatt
 ```
 
-## Apparna (mac-app/ och win-app/)
+## Portable AIO (primär app)
 
-Samma arkitektur på båda plattformarna. En Python-pakethjärna + tkinter-GUI.
+Enhetlig Python-app i roten. `app.py` är Tkinter-GUI:t, `tclroot.py` är CLI +
+kärnlogik. Riktad specifikt mot **9469X (11 Plus)**: väljer den modellens
+dekrypterade DA+AUTH-par ur `assets/9469X1_X2/` med SHA-256-kontroll.
 
-```
-<app>/
-├── app.py               # tkinter-GUI: stegknappar + live-logg, bakgrundstrådar
-├── tclroot/
-│   ├── __init__.py
-│   ├── runner.py        # subprocess-körning (run / run_streaming), CommandResult
-│   ├── tools.py         # verktygsupptäckt + installationstips (PLATTFORMSSPECIFIK)
-│   ├── device.py        # enhetsupptäckt + parsning av adb/fastboot/getprop
-│   └── steps.py         # högnivåsteg: bootloader/unlock/MTK/patch/flash/reboot
-├── tests/test_core.py   # hårdvarufria enhetstester (12 st)
-└── README.md
-```
+Antumbra-anropet är `antumbra seccfg unlock --da <DA> --auth <AUTH>` (BÅDE da
+och auth – det är skillnaden mot den gamla legacy-appen som bara hade `--da`).
 
-Paketering:
-- macOS: `build_app.sh` → `dist/TCL Root Helper.app`.
-- Windows: `run.bat` (starta), `build_exe.bat` → `dist/TCLRootHelper.exe` (PyInstaller).
+Säkerhetsspärrar (i `tclroot.py`):
+- Flashar patchad Magisk-img endast om fastboot rapporterar olåst **och**
+  serienumret matchar den ADB-identifierade plattan.
+- Kräver bekräftelsefras (t.ex. `UNLOCK 9469X`) och en komplett seccfg-backup
+  (524288 byte) med verifierad SHA-256 innan write erbjuds.
+- `pgpt`-diagnostik måste rapportera `compatible_probe: true` (MT6789 + seccfg).
 
-### Modulansvar
+Paketering: `dist/tclrootN.exe` (Windows, PyInstaller) och `dist/tclrootN.app`
+(macOS). Offline-AIO bundlar adb/fastboot, antumbra v1.1.0 (pinnad SHA-256),
+MTKClient (byggd från tag v2.1.4.1) och UsbDk x64-installer med verifierad hash.
 
-| Modul | Ansvar | Plattformsberoende? |
-|---|---|---|
-| `runner` | Köra kommandon, fånga/strömma utdata | Nej (mac använder shlex, win egen quote) |
-| `device` | Upptäcka enhet, parsa utdata, gissa chipset | Nej |
-| `steps` | Orkestrera root-flödet | Nej (slår upp verktyg via `tools`) |
-| `tools` | Hitta verktyg (`.exe` på win) + installtips | **Ja** |
-| `app` | GUI | Nej i logik, ja i typsnitt/texter |
+## Root-flöde (portable AIO)
 
-### Skillnader win-app vs mac-app
+1. Identifiera plattan via ADB (serienummer sparas).
+2. Antumbra-diagnostik (`pgpt`) i preloader – måste rapportera kompatibelt probe.
+3. Backup av seccfg (komplett 524288 byte, SHA-256-verifierad).
+4. `antumbra seccfg unlock --da ... --auth ...` efter hash-/backup-/bekräftelse.
+5. Verifiera **riktig** fastboot-unlock (exitkod 0 räcker inte som bevis).
+6. Patcha stock boot/init_boot med Magisk på enheten.
+7. Guardad fastboot-flash (serien måste matcha) → verifiera root.
 
-- `tools.py`: win hanterar `.exe/.bat` (PATHEXT), Windows-sökvägar, winget/pip,
-  `edl` i stället för `qdl`, plus `antumbra`.
-- `runner.py`: win har egen enkel citering (ej shlex).
-- `app.py`: Segoe UI/Consolas, ASCII-loggmarkörer, drivrutinsvarning.
-- Paketering: `.bat`/PyInstaller i stället för `.app`.
+## Legacy-appar (mac-app/ och win-app/)
 
-## Root-flöde (båda apparna)
-
-1. Upptäck enhet (adb → fastboot).
-2. Starta om till bootloader.
-3. Kontrollera lås (`fastboot getvar unlocked`).
-4. Lås upp: fastboot standard **eller** MediaTek `mtk da seccfg unlock`
-   **eller** antumbra `seccfg unlock --da DA.bin` (verifierat på TCL Nxtpaper 14).
-5. Patcha boot.img med Magisk (manuellt på enheten).
-6. Flasha boot (`fastboot flash boot`).
-7. Starta om, verifiera root.
+Tidigare fristående tkinter-prototyper, en Python-pakethjärna (`tclroot/` med
+runner/tools/device/steps) + GUI per plattform. **Ersatta** av portable-appen.
+Deras antumbra-steg hade bara `--da` (ofullständigt). 12 hårdvarufria tester per
+app fungerar fortfarande. Tas bort när portable-appen bekräftats räcka.
 
 ## Status
 
-- Kärnlogik: testad, 12/12 per app.
+- Portable kärnlogik: 12/12 tester gröna (6 core + 4 portable + legacy 12+12).
 - GUI + faktisk flashning: ej körd i byggmiljö (Linux, ingen hårdvara).
-- TCL-specifik unlock för 11 Plus: **ej verifierad** end-to-end.
-- trailcode: installerat (v0.30.5), kodkarta byggd (138 noder, 245 edges).
+- TCL-specifik unlock för 11 Plus (9469X): **ej verifierad** på hårdvara.
+- DA/AUTH i `assets/`: dina egna filer, SHA-256 i `manifest.json`, men
+  **inte bevisade** att ladda/låsa upp på en viss firmware.
+- trailcode: installerat (v0.30.5), wire:at för Claude Code.

@@ -7,11 +7,21 @@ innan du avslutar om arbete återstår.
 
 ## >RESUME HERE
 
-Antumbra (penumbra) är nu fullt integrerat i båda apparna. Nästa naturliga steg:
+**Sammanslagning klar (lokalt):** grenen `portable-complete` (GPT:s enhetliga
+offline-AIO + dina riktiga DA/AUTH-assets) är inslagen i
+`claude/friendly-heisenberg-gsw4bg`. Primär app är `app.py` + `tclroot.py` i
+roten, riktad mot 9469X (11 Plus) med `assets/9469X1_X2/` (DA+AUTH, SHA-256 i
+manifest). `mac-app/`/`win-app/` är nu **legacy**.
 
-- Verifiera chipplattform för NXTPAPER 11 Plus (adb shell getprop ro.board.platform).
-- Skaffa och checksummera DA/auth-filerna (tcl_da-auth-firehose.zip, se resurser.md).
-- Testa hela flödet med hårdvara när enhet finns tillgänglig.
+Viktig korrigering: antumbra-unlock kräver **`--da` OCH `--auth`** (portable-appen
+gör rätt; legacy-apparna hade bara `--da`).
+
+**Status: ej pushat än** – inväntar OK. Uppdatera denna rad när pushat.
+
+Nästa naturliga steg:
+- Bestäm om `mac-app/`/`win-app/` ska tas bort (ersatta av portable).
+- Verifiera DA/AUTH mot verklig 9469X-firmware (manifestet bevisar bara filhash).
+- Testa hela flödet med hårdvara när enhet finns.
 
 OBS för ny maskin: kör `npm install -g @trailhq/trail-code` och `trail init`
 (eller minst `trail build`) för full lokal integration.
@@ -22,8 +32,8 @@ OBS för ny maskin: kör `npm install -g @trailhq/trail-code` och `trail init`
 
 - [ ] **Verifiera 11 Plus-chipset.** Kör appens "Upptäck enhet" eller
       `adb shell getprop ro.board.platform`. Avgör mtkclient vs edl/Firehose.
-- [x] **antumbra CLI-syntax.** Integrerat i båda apparna. Eget steg (3c+3d) med
-      DA-filsväljare. Se docs/antumbra.md. Verifierad: ant_tamer, TCL Nxtpaper 14.
+- [x] **antumbra CLI-syntax.** Portable-appen kör `seccfg unlock --da ... --auth ...`
+      mot assets/9469X1_X2/. Se docs/antumbra.md. (Legacy-apparna hade bara `--da`.)
 - [ ] **Verifiera externa filer.** Checksummor/innehåll för `tcl.zip`,
       `tcl_da-auth-firehose.zip`, scatter/XML. Lägg checksummor i `docs/`.
 - [ ] **Hitta/länka boot.img-källa** för 11 Plus (FOTA-verktyg eller Mobile Upgrade).
