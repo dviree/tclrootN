@@ -16,7 +16,7 @@ class App(tk.Tk):
         self.adb_identity = None
         self.antumbra_result = None
         self.antumbra_backup_result = None
-        self.antumbra_exe = windows_tools.antumbra_exe() if sys.platform == 'win32' else None
+        self.antumbra_exe = None
         self.assets = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))/'assets'/'9469X1_X2'
         self.minsize(650,460)
         top=ttk.Frame(self,padding=16); top.pack(fill='x')
@@ -25,13 +25,16 @@ class App(tk.Tk):
         ttk.Label(top,text='Antumbra unlock experimental for 9469X; verify device and backups first.').pack(anchor='w',pady=(6,0))
         buttons=ttk.Frame(self,padding=(16,0)); buttons.pack(fill='x')
         self.buttons=[]
-        for i,(label,fn) in enumerate([('Setup Windows tools',self.setup_tools),('1. Identify tablet (ADB)',self.identify),('2. Antumbra diagnostic (Windows)',self.antumbra_probe),('3. Back up seccfg (Windows)',self.antumbra_backup),('4. Unlock seccfg (Windows)',self.antumbra_unlock),('5. Verify fastboot unlock',lambda:self.work(core.verify_unlock,self.adb_identity)),('Inventory firmware',self.inventory),('Inspect image / SHA-256',self.inspect),('Scan PLLK log',self.log),('ECID converter',self.ecid),('Patch local image copy',self.patch),('6. Flash patched Magisk image',self.flash),('Save report',self.save)]):
+        for i,(label,fn) in enumerate([('Check Windows tools',self.setup_tools),('1. Identify tablet (ADB)',self.identify),('2. Antumbra diagnostic (Windows)',self.antumbra_probe),('3. Back up seccfg (Windows)',self.antumbra_backup),('4. Unlock seccfg (Windows)',self.antumbra_unlock),('5. Verify fastboot unlock',lambda:self.work(core.verify_unlock,self.adb_identity)),('Inventory firmware',self.inventory),('Inspect image / SHA-256',self.inspect),('Scan PLLK log',self.log),('ECID converter',self.ecid),('Patch local image copy',self.patch),('6. Flash patched Magisk image',self.flash),('Save report',self.save)]):
             b=ttk.Button(buttons,text=label,command=fn); b.grid(row=i//2,column=i%2,sticky='ew',padx=4,pady=4); self.buttons.append(b)
         buttons.columnconfigure(0,weight=1); buttons.columnconfigure(1,weight=1)
         frame=ttk.Frame(self,padding=16); frame.pack(fill='both',expand=True)
         self.output=tk.Text(frame,wrap='word',font=('TkFixedFont',10)); self.output.pack(side='left',fill='both',expand=True)
         scroll=ttk.Scrollbar(frame,command=self.output.yview); scroll.pack(side='right',fill='y'); self.output.configure(yscrollcommand=scroll.set)
         self.show('Connect an authorized tablet via USB or choose a local firmware file. See README.md for evidence and risks.')
+        if sys.platform == 'win32' and getattr(sys, 'frozen', False):
+            self.show('Preparing embedded Windows tools offline...')
+            self.work(windows_tools.setup)
     def show(self,result):
         self.output.insert('end', (result if isinstance(result,str) else json.dumps(result,indent=2))+'\n\n'); self.output.see('end')
     def work(self,fn,*args):
@@ -47,6 +50,8 @@ class App(tk.Tk):
     def setup_tools(self):
         if sys.platform != 'win32':
             messagebox.showerror('Windows only', 'Use your operating system package manager.'); return
+        if windows_tools.bundled_dir().is_dir() or getattr(sys, 'frozen', False):
+            self.work(windows_tools.setup); return
         if messagebox.askyesno('Download official tools', 'Download Android Platform-Tools from Google and Antumbra v1.1.0 from GitHub? By continuing you accept the Android SDK terms (https://developer.android.com/tools/releases/platform-tools). USB drivers are separate.'):
             self.work(windows_tools.setup)
     def identify(self):
@@ -161,4 +166,15 @@ class App(tk.Tk):
             try:
                 with open(path,'w',encoding='utf-8') as f:f.write(self.output.get('1.0','end-1c'))
             except OSError as e:messagebox.showerror('Save error',str(e))
-if __name__=='__main__':App().mainloop()
+if __name__=='__main__':
+    if len(sys.argv) == 3 and sys.argv[1] == '--offline-self-test':
+        import subprocess
+        marker = Path(sys.argv[2])
+        result = windows_tools.install_bundled()
+        for tool in ('adb', 'fastboot'):
+            subprocess.run([result[tool], '--version'], check=True, capture_output=True, timeout=30)
+        subprocess.run([result['antumbra'], '--version'], check=True, capture_output=True, timeout=30)
+        marker.write_text('offline-ok', encoding='utf-8')
+    else:
+        App().mainloop()
+
