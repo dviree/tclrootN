@@ -16,7 +16,9 @@ manifest). `mac-app/`/`win-app/` är nu **legacy**.
 Viktig korrigering: antumbra-unlock kräver **`--da` OCH `--auth`** (portable-appen
 gör rätt; legacy-apparna hade bara `--da`).
 
-**Status: ej pushat än** – inväntar OK. Uppdatera denna rad när pushat.
+**Status: pushat** till origin/claude/friendly-heisenberg-gsw4bg (inkl. assets).
+Konsoliderade även `main`s info-panel-commit; `offline-aio`/`mtkclient-offline`
+är innehållsmässigt ersatta av portable-complete.
 
 Nästa naturliga steg:
 - Bestäm om `mac-app/`/`win-app/` ska tas bort (ersatta av portable).
