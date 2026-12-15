@@ -10,7 +10,7 @@ import sys
 import time
 from pathlib import Path
 
-VERSION = '0.4.0'
+VERSION = '0.4.2'
 SOURCE = 'https://www.reddit.com/r/androidroot/comments/1n5ptjm/guide_to_unlocking_tcl_devices_and_additional_info/'
 PROPS = ('ro.product.model', 'ro.product.device', 'ro.build.fingerprint', 'ro.build.version.release', 'ro.build.version.security_patch', 'ro.boot.flash.locked', 'ro.boot.vbmeta.device_state', 'ro.boot.verifiedbootstate', 'ro.boot.slot_suffix', 'ro.oem_unlock_supported', 'sys.oem_unlock_allowed')
 ANTUMBRA_V110_SHA256 = 'd7f12b2d03687c79bb24cccd01e96cc5a9fb960fb9de42470b74ab788c61ecbb'
@@ -40,21 +40,27 @@ def antumbra_files(exe, da, auth):
         raise ValueError('DA and AUTH must be distinct file types')
     return (str(exe.resolve()),str(da.resolve()),str(auth.resolve()))
 
-def antumbra_command(exe, da, auth, command):
+def antumbra_command(exe, da, auth, command, output=None, cancel=None):
     x,d,a=antumbra_files(exe,da,auth)
     args=[x,*command,'--da',d,'--auth',a]
-    try:
-        p=subprocess.run(args,capture_output=True,text=True,errors='replace',timeout=180,
-                         cwd=str(Path(x).parent))
-    except subprocess.TimeoutExpired as e:
-        raise RuntimeError('Antumbra timed out; inspect the tablet and USB driver') from e
-    return {'exit_code':p.returncode,'output':(p.stdout+'\n'+p.stderr).strip(),
+    if output is not None:
+        from process_logs import run_live
+        output("Antumbra: " + " ".join(command) + "\nWaiting for powered-off tablet in preloader mode.\n")
+        rc, log = run_live(args, str(Path(x).parent), output, timeout=300 if cancel is not None else 180, cancel=cancel)
+    else:
+        try:
+            p=subprocess.run(args,capture_output=True,text=True,errors='replace',timeout=180,
+                             cwd=str(Path(x).parent))
+        except subprocess.TimeoutExpired as e:
+            raise RuntimeError('Antumbra timed out; inspect the tablet and USB driver') from e
+        rc, log = p.returncode, (p.stdout+'\n'+p.stderr).strip()
+    return {'exit_code':rc,'output':log,
             'command':' '.join(command),'da_sha256':file_sha256(d),'auth_sha256':file_sha256(a)}
 
-def antumbra_diagnostic(exe,da,auth,identity):
+def antumbra_diagnostic(exe,da,auth,identity,stream=None,cancel=None):
     if not identity or not identity.get('target_model'):
         raise ValueError('Identify the 9469X tablet using ADB before entering preloader mode')
-    result=antumbra_command(exe,da,auth,['pgpt'])
+    result=antumbra_command(exe,da,auth,['pgpt'],output=stream,cancel=cancel) if stream is not None else antumbra_command(exe,da,auth,['pgpt'])
     output=result['output']
     result['compatible_probe']=(result['exit_code']==0 and
        bool(re.search(r'\bMT6789\b',output,re.I)) and
@@ -64,7 +70,7 @@ def antumbra_diagnostic(exe,da,auth,identity):
     result['model']=identity['properties']['ro.product.model']
     return result
 
-def antumbra_backup(exe,da,auth,identity,diagnostic,destination):
+def antumbra_backup(exe,da,auth,identity,diagnostic,destination,stream=None):
     if not identity or not identity.get('target_model') or not diagnostic or not diagnostic.get('compatible_probe'):
         raise ValueError('Identify the 9469X and run a successful partition diagnostic first')
     if time.time()-diagnostic.get('checked_at',0)>1800:
@@ -77,14 +83,15 @@ def antumbra_backup(exe,da,auth,identity,diagnostic,destination):
     backup=Path(destination)
     if backup.suffix.lower()!='.bin' or not backup.parent.is_dir() or backup.exists():
         raise ValueError('Choose a new .bin backup path in an existing folder')
-    result=antumbra_command(x,d,a,['read','seccfg',str(backup.resolve())])
+    cmd=['read','seccfg',str(backup.resolve())]
+    result=antumbra_command(x,d,a,cmd,output=stream) if stream is not None else antumbra_command(x,d,a,cmd)
     if result['exit_code'] or not backup.is_file() or backup.stat().st_size!=0x80000:
         raise RuntimeError('seccfg backup failed or size differs from the 9469X scatter (524288 bytes); no unlock permitted. '+result['output'])
     result.update({'backup_file':str(backup.resolve()),'backup_sha256':file_sha256(backup),
                    'model':identity['properties']['ro.product.model'],'checked_at':time.time()})
     return result
 
-def antumbra_unlock(exe,da,auth,identity,diagnostic,backup,confirmation):
+def antumbra_unlock(exe,da,auth,identity,diagnostic,backup,confirmation,stream=None):
     if not identity or not identity.get('target_model') or not diagnostic or not diagnostic.get('compatible_probe'):
         raise ValueError('A successful 9469X ADB identification and Antumbra diagnostic are required')
     if time.time()-diagnostic.get('checked_at',0)>1800:
@@ -101,7 +108,7 @@ def antumbra_unlock(exe,da,auth,identity,diagnostic,backup,confirmation):
     x,d,a=antumbra_files(exe,da,auth)
     if file_sha256(d)!=diagnostic.get('da_sha256') or file_sha256(a)!=diagnostic.get('auth_sha256'):
         raise ValueError('DA/AUTH differs from diagnostic run')
-    result=antumbra_command(x,d,a,['seccfg','unlock'])
+    result=antumbra_command(x,d,a,['seccfg','unlock'],output=stream) if stream is not None else antumbra_command(x,d,a,['seccfg','unlock'])
     result['extensions_loaded']=bool(re.search(r'DA Extensions booted successfully',result['output'],re.I))
     result['note']='Command returned. Check fastboot unlocked and Android verified boot state; a zero exit code does not prove unlock.'
     return result
