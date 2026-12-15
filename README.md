@@ -13,7 +13,11 @@ The `assets/` folder contains four model-labeled DA/AUTH pairs extracted from th
 
 The archive's `9465X` configuration refers to `9465G` and a DA version absent from its own folder. Treat this pair as **unverified**. The `9166G` folder appears to belong to TCL TAB 11, so it is excluded. Firehose programmers concern Qualcomm devices; these NXTPAPER 11 folders contain MediaTek DA/AUTH files. No full firmware or generic vendor executables are committed.
 
-GitHub Actions builds the Windows `.exe` on Windows. The workflow artifact is a build, not a device compatibility test.
+## Windows AIO release
+
+Download `tclrootN-AIO.exe` from [GitHub Releases](https://github.com/dviree/tclrootN/releases). No Python installation is needed. Click **Setup Windows tools** once to download Google Android Platform-Tools and the SHA-256-verified Antumbra v1.1.0 from their official sources. The app stores these in `%LOCALAPPDATA%\\tclrootN\\tools`; no PATH changes are required. Internet access is needed for first-time setup. Install appropriate USB drivers separately, and use Magisk on the tablet with the matching stock image. The executable is unsigned and the unlock is experimental; a successful build is not a hardware compatibility test.
+
+The manual setup instructions below remain available as an alternative.
 
 Desktop and CLI toolkit for the TCL NXTPAPER 11 Plus (9469X, 9469X1, 9469X2). **Bootloader unlocking is not confirmed on this model.** The Windows app can attempt the Antumbra `seccfg unlock` method with model-specific DA/AUTH files. It can flash a Magisk-patched image only when fastboot explicitly reports an unlocked bootloader and its serial matches the previously identified ADB tablet. Use only with a device you own.
 
