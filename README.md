@@ -15,13 +15,25 @@ The archive's `9465X` configuration refers to `9465G` and a DA version absent fr
 
 ## Windows Offline AIO release
 
-Download `tclrootN-Offline-AIO.exe` from [GitHub Releases](https://github.com/dviree/tclrootN/releases). No Python installation or internet connection is needed at runtime, even on first launch. ADB, fastboot, their Windows DLLs, Antumbra v1.1.0 and the model-labeled DA/AUTH files are embedded. The executable verifies and extracts tools into a versioned cache under `%LOCALAPPDATA%\\tclrootN\\tools`; **Check Windows tools** verifies the embedded files again. Third-party notices and source links are included in that directory. The build downloads tools from their official sources and checks Antumbra's pinned SHA-256. CI tests the packaged tools with an empty cache before publishing.
+Download `tclrootN-Offline-AIO.exe` from [GitHub Releases](https://github.com/dviree/tclrootN/releases). No Python installation or internet connection is needed at runtime, even on first launch. ADB, fastboot, their Windows DLLs, Antumbra v1.1.0, MTKClient from upstream tag v2.1.4.1 and the model-labeled DA/AUTH files are embedded. The executable verifies and extracts tools into a versioned cache under `%LOCALAPPDATA%\\tclrootN\\tools`; **Check Windows tools** verifies the embedded files again. Third-party notices and source links are included in that directory. The build downloads tools from their official sources and checks Antumbra's pinned SHA-256. CI tests the packaged tools with an empty cache before publishing.
 
 USB drivers, matching stock firmware and a Magisk-patched image are still separate requirements. The unsigned executable and experimental unlock have not been verified on physical hardware.
 
 The manual setup instructions below are for running from source.
 
 Desktop and CLI toolkit for the TCL NXTPAPER 11 Plus (9469X, 9469X1, 9469X2). **Bootloader unlocking is not confirmed on this model.** The Windows app can attempt the Antumbra `seccfg unlock` method with model-specific DA/AUTH files. It can flash a Magisk-patched image only when fastboot explicitly reports an unlocked bootloader and its serial matches the previously identified ADB tablet. Use only with a device you own.
+
+## Windows + MTKClient (experimental)
+
+The [official MTKClient project](https://github.com/bkerler/mtkclient/tree/v2.1.4.1) is built from source, not from an unverified portable archive. [MTKClientPortable](https://github.com/the-curious-2025/MTKClientPortable) was reviewed as a reference only. Install [official UsbDk x64](https://github.com/daynix/UsbDk/releases) and the proper MediaTek USB port driver separately before use.
+
+1. Identify the authorized tablet with ADB, then power it off and unplug USB.
+2. Start **MTKClient diagnostic**, then reconnect the powered-off tablet. For MT6789, upstream recommends preloader mode without pressing buttons. A 4PDA report of Volume Up + Power in BROM applies to 9466X, not verified on 9469X.
+3. Review live chipset and GPT output. Diagnostic may load a DA into RAM; no partition write is requested. Cancel is available for diagnostics only.
+4. Proceed with **MTKClient back up seccfg** only if the probe confirms MT6789 and seccfg. A complete 524288-byte backup is required.
+5. The experimental unlock requires a recent backup, explicit confirmation and the same tablet. It may erase data or brick the device. Verify actual unlocked fastboot status before flashing any image.
+
+The TCL DA/AUTH pair is supplied to MTKClient as an experimental loader/auth combination. Its compatibility with upstream V6 is not established. Do not substitute loaders for unrelated devices. The GUI does not claim successful unlocking from an exit code alone. Source and license notices accompany the release.
 
 ## Windows + Antumbra v1.1.0
 

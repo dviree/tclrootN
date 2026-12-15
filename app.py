@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 import tclroot as core
 import windows_tools
+import mtk_tools
 
 class App(tk.Tk):
     def __init__(self):
@@ -17,6 +18,9 @@ class App(tk.Tk):
         self.antumbra_result = None
         self.antumbra_backup_result = None
         self.antumbra_exe = None
+        self.mtk_probe_result = None
+        self.mtk_backup_result = None
+        self.mtk_cancel = threading.Event()
         self.assets = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))/'assets'/'9469X1_X2'
         self.minsize(650,460)
         top=ttk.Frame(self,padding=16); top.pack(fill='x')
@@ -25,9 +29,11 @@ class App(tk.Tk):
         ttk.Label(top,text='Antumbra unlock experimental for 9469X; verify device and backups first.').pack(anchor='w',pady=(6,0))
         buttons=ttk.Frame(self,padding=(16,0)); buttons.pack(fill='x')
         self.buttons=[]
-        for i,(label,fn) in enumerate([('Check Windows tools',self.setup_tools),('1. Identify tablet (ADB)',self.identify),('2. Antumbra diagnostic (Windows)',self.antumbra_probe),('3. Back up seccfg (Windows)',self.antumbra_backup),('4. Unlock seccfg (Windows)',self.antumbra_unlock),('5. Verify fastboot unlock',lambda:self.work(core.verify_unlock,self.adb_identity)),('Inventory firmware',self.inventory),('Inspect image / SHA-256',self.inspect),('Scan PLLK log',self.log),('ECID converter',self.ecid),('Patch local image copy',self.patch),('6. Flash patched Magisk image',self.flash),('Save report',self.save)]):
+        for i,(label,fn) in enumerate([('Check Windows tools',self.setup_tools),('1. Identify tablet (ADB)',self.identify),('2. Antumbra diagnostic (Windows)',self.antumbra_probe),('3. Back up seccfg (Windows)',self.antumbra_backup),('4. Unlock seccfg (Windows)',self.antumbra_unlock),('5. Verify fastboot unlock',lambda:self.work(core.verify_unlock,self.adb_identity)),('MTKClient diagnostic',self.mtk_probe),('MTKClient back up seccfg',self.mtk_backup),('MTKClient unlock (experimental)',self.mtk_unlock),('Inventory firmware',self.inventory),('Inspect image / SHA-256',self.inspect),('Scan PLLK log',self.log),('ECID converter',self.ecid),('Patch local image copy',self.patch),('6. Flash patched Magisk image',self.flash),('Save report',self.save)]):
             b=ttk.Button(buttons,text=label,command=fn); b.grid(row=i//2,column=i%2,sticky='ew',padx=4,pady=4); self.buttons.append(b)
         buttons.columnconfigure(0,weight=1); buttons.columnconfigure(1,weight=1)
+        self.cancel_button=ttk.Button(buttons,text='Cancel MTKClient diagnostic',command=self.mtk_cancel.set,state='disabled')
+        self.cancel_button.grid(row=(len(self.buttons)+1)//2,column=0,columnspan=2,sticky='ew',padx=4,pady=4)
         frame=ttk.Frame(self,padding=16); frame.pack(fill='both',expand=True)
         self.output=tk.Text(frame,wrap='word',font=('TkFixedFont',10)); self.output.pack(side='left',fill='both',expand=True)
         scroll=ttk.Scrollbar(frame,command=self.output.yview); scroll.pack(side='right',fill='y'); self.output.configure(yscrollcommand=scroll.set)
@@ -45,6 +51,7 @@ class App(tk.Tk):
             self.after(0,lambda:self.done(result))
         threading.Thread(target=task,daemon=True).start()
     def done(self,result):
+        self.cancel_button.configure(state='disabled')
         self.show(result)
         for b in self.buttons:b.configure(state='normal')
     def setup_tools(self):
@@ -61,6 +68,8 @@ class App(tk.Tk):
         self.adb_identity=identity if identity['target_model'] else None
         self.antumbra_result=None
         self.antumbra_backup_result=None
+        self.mtk_probe_result=None
+        self.mtk_backup_result=None
         return identity
     def _antumbra_inputs(self):
         if sys.platform!='win32':
@@ -117,6 +126,53 @@ class App(tk.Tk):
         self.antumbra_result=None
         self.antumbra_backup_result=None
         self.work(core.antumbra_unlock,*args,self.adb_identity,diagnostic,backup,phrase)
+    def mtk_inputs(self):
+        if sys.platform != 'win32' or not self.adb_identity:
+            messagebox.showerror('MTKClient','Windows and ADB identification of the 9469X are required.')
+            return None
+        return (str(self.assets/'decrypted_JRD_Bellona11.5VisionWifi_5006_V1.bin'),
+                str(self.assets/'decrypted_JRD_6577.auth'), self.adb_identity)
+    def mtk_output(self, line):
+        self.after(0, lambda: self.show(line.rstrip()))
+    def mtk_probe(self):
+        args=self.mtk_inputs()
+        if not args:return
+        self.mtk_probe_result=None
+        self.mtk_backup_result=None
+        self.mtk_cancel.clear()
+        self.cancel_button.configure(state='normal')
+        self.work(self._mtk_probe,*args)
+    def _mtk_probe(self,*args):
+        result=mtk_tools.diagnostic(*args,self.mtk_output,self.mtk_cancel)
+        self.mtk_probe_result=result if result['compatible_probe'] else None
+        return result
+    def mtk_backup(self):
+        args=self.mtk_inputs()
+        if not args:return
+        if not self.mtk_probe_result:
+            messagebox.showerror('MTKClient','Run successful MTKClient diagnostic first.')
+            return
+        path=filedialog.asksaveasfilename(defaultextension='.bin',initialfile='mtkclient-seccfg-backup.bin')
+        if not path:return
+        self.mtk_backup_result=None
+        self.work(self._mtk_backup,*args,self.mtk_probe_result,path)
+    def _mtk_backup(self,*args):
+        result=mtk_tools.backup(*args,self.mtk_output)
+        self.mtk_backup_result=result
+        return result
+    def mtk_unlock(self):
+        args=self.mtk_inputs()
+        if not args:return
+        if not self.mtk_probe_result or not self.mtk_backup_result:
+            messagebox.showerror('MTKClient','Successful MTKClient diagnostic and backup required.')
+            return
+        if not messagebox.askyesno('Experimental unlock','This writes seccfg, may wipe data or brick the tablet. Confirm that this is the same identified tablet and you have recovery firmware and backups. MTKClient has not been verified on 9469X. Continue?'):
+            return
+        phrase=simpledialog.askstring('Final confirmation','Type UNLOCK 9469X exactly:')
+        if phrase!='UNLOCK 9469X':return
+        probe,saved=self.mtk_probe_result,self.mtk_backup_result
+        self.mtk_probe_result=self.mtk_backup_result=None
+        self.work(mtk_tools.unlock,*args,probe,saved,phrase,self.mtk_output)
     def flash(self):
         if not self.adb_identity:
             messagebox.showerror('Identify tablet','Connect the tablet and run ADB diagnostics first.');return
@@ -174,6 +230,7 @@ if __name__=='__main__':
         for tool in ('adb', 'fastboot'):
             subprocess.run([result[tool], '--version'], check=True, capture_output=True, timeout=30)
         subprocess.run([result['antumbra'], '--version'], check=True, capture_output=True, timeout=30)
+        subprocess.run([str(mtk_tools.executable()), '--help'], check=True, capture_output=True, timeout=60)
         marker.write_text('offline-ok', encoding='utf-8')
     else:
         App().mainloop()
