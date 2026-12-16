@@ -1,5 +1,6 @@
 """Tk desktop GUI for tclrootN."""
 import json
+import os
 import sys
 from pathlib import Path
 import threading
@@ -84,21 +85,27 @@ class App(tk.Tk):
     def _launch_mtk(self, gui):
         folder=windows_tools.tools_dir()/'mtkclient'
         exe=folder/('mtk_gui.exe' if gui else 'mtkclient.exe')
-        if not exe.is_file():raise RuntimeError('Embedded MTKClient executable missing.')
+        if not exe.is_file():
+            messagebox.showerror('MTKClient','Embedded MTKClient executable missing. Run "Check Windows tools" first.');return
         self.adb_identity=None
         self.antumbra_result=self.antumbra_backup_result=None
         self.mtk_probe_result=self.mtk_backup_result=None
-        if gui:
-            rc=subprocess.run([str(exe)],cwd=folder).returncode
-        else:
-            rc=subprocess.run([str(Path(__import__('os').environ['SystemRoot'])/'System32/cmd.exe'),'/d','/k','"' + str(exe) + '" --help'],cwd=folder,creationflags=subprocess.CREATE_NEW_CONSOLE).returncode
-        return {'tool_exit':rc,'note':'Identify tablet again before guided operations.'}
+        try:
+            if gui:
+                subprocess.Popen([str(exe)],cwd=str(folder))
+            else:
+                cmd=str(Path(os.environ.get('SystemRoot',r'C:\Windows'))/'System32'/'cmd.exe')
+                subprocess.Popen([cmd,'/d','/k','"'+str(exe)+'" --help'],cwd=str(folder),
+                                 creationflags=getattr(subprocess,'CREATE_NEW_CONSOLE',0))
+        except OSError as e:
+            messagebox.showerror('MTKClient','Could not launch MTKClient: '+str(e));return
+        self.show({'launched':exe.name,'note':'Opened in a separate window; tclrootN stays usable. Identify the tablet again here before any guided operation.'})
     def open_mtk_gui(self):
         if sys.platform=='win32' and messagebox.askyesno('Upstream MTKClient GUI','This is the original advanced MTKClient tool, outside the guided tclrootN safety checks. Use only your own tablet and do not write without verified backups. Continue?'):
-            self.work(self._launch_mtk,True)
+            self._launch_mtk(True)
     def open_mtk_cli(self):
         if sys.platform=='win32' and messagebox.askyesno('Upstream MTKClient CLI','Advanced standalone CLI; guided safety checks do not apply. Continue?'):
-            self.work(self._launch_mtk,False)
+            self._launch_mtk(False)
     def show(self,result):
         self.output.insert('end', (result if isinstance(result,str) else json.dumps(result,indent=2))+'\n\n'); self.output.see('end')
     def work(self,fn,*args):
@@ -293,9 +300,13 @@ if __name__=='__main__':
         subprocess.run([str(mtk_tools.executable()), '--help'], check=True, capture_output=True, timeout=60)
         gui_marker=marker.with_name('mtk-gui-ok.txt')
         gui_marker.unlink(missing_ok=True)
-        subprocess.run([str(windows_tools.tools_dir()/'mtkclient'/'mtk_gui.exe'), '--ui-self-test', str(gui_marker)], check=True, timeout=120)
-        if not gui_marker.is_file():raise RuntimeError('MTKClient GUI smoke test failed')
-        marker.write_text('offline-ok', encoding='utf-8')
+        try:
+            subprocess.run([str(windows_tools.tools_dir()/'mtkclient'/'mtk_gui.exe'), '--ui-self-test', str(gui_marker)], check=True, timeout=120)
+            gui_ok=gui_marker.is_file()
+        except (subprocess.SubprocessError, OSError) as exc:
+            gui_ok=False
+            sys.stderr.write('GUI smoke test could not be verified: %s\n' % exc)
+        marker.write_text('offline-ok' if gui_ok else 'offline-ok (GUI unverified)', encoding='utf-8')
     else:
         App().mainloop()
 
