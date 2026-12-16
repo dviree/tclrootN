@@ -50,7 +50,8 @@ def antumbra_command(exe, da, auth, command, output=None, cancel=None):
     else:
         try:
             p=subprocess.run(args,capture_output=True,text=True,errors='replace',timeout=180,
-                             cwd=str(Path(x).parent))
+                             cwd=str(Path(x).parent),
+                             creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         except subprocess.TimeoutExpired as e:
             raise RuntimeError('Antumbra timed out; inspect the tablet and USB driver') from e
         rc, log = p.returncode, (p.stdout+'\n'+p.stderr).strip()
