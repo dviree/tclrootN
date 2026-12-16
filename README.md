@@ -27,9 +27,9 @@ Desktop and CLI toolkit for the TCL NXTPAPER 11 Plus (9469X, 9469X1, 9469X2). **
 
 - **Install UsbDk (offline)**: verifies the embedded MSI and requests UAC; no silent or automatic driver changes.
 - **Open MTKClient GUI / CLI**: launch the original advanced tools with explicit confirmation; guided tclrootN safeguards do not apply inside these tools. Close them before resuming the guided workflow.
-- USB status polls Windows PnP and shows matching MediaTek/TCL/Google device identifiers, names, status, and UsbDk service registration. Brief USB transitions can be missed; PnP names are not proof of device identity or boot mode.
+- USB status uses native Windows Configuration Manager polling approximately every 200 ms, with a slower PowerShell fallback. The report retains timestamped connection/disconnection events and the last-seen matching MediaTek/TCL/Google USB hardware ID (no USB serial), including Windows device problem codes. A charging icon does not establish whether USB data enumeration occurred. Very brief transitions can still be missed; USB IDs do not prove model or boot mode.
 - Antumbra and MTKClient stream available stdout/stderr. Read-only diagnostics can be cancelled; backup/unlock operations cannot be cancelled through the GUI. A tool may buffer its own output.
-- CI tests the embedded GUI without hardware and verifies the UsbDk MSI hash; it does not install a kernel driver or test actual bootloader unlock.
+- CI requires the embedded GUI's device-free Qt startup test, ADB/fastboot/Antumbra/MTKClient CLI checks, native USB enumeration and the UsbDk MSI hash to pass before release. It does not install a kernel driver or test an actual bootloader unlock. The GUI launch log is saved as `mtkclient/mtk-gui.log` in the versioned tool cache. Antumbra needs a working MediaTek VCOM driver, not UsbDk; MTKClient uses UsbDk.
 
 ## Windows + MTKClient (experimental)
 

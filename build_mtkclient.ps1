@@ -15,7 +15,7 @@ try {
     python -m PyInstaller --noconfirm --clean --onefile --console --noupx --python-option u --name mtkclient --distpath "$dest" --paths . --collect-data mtkclient --add-data "mtkclient/Windows;." --add-data "mtkclient/payloads;mtkclient/payloads" --add-data "mtkclient/Loader;mtkclient/Loader" --add-data "mtkclient/Library/Filesystem/bin;mtkclient/Library/Filesystem/bin" --hidden-import usb.backend.libusb1 --hidden-import usb.backend.libusb0 mtk.py
     Assert-Exit
     Copy-Item (Join-Path $root 'mtk_gui_launcher.py') .
-    python -m PyInstaller --noconfirm --clean --onefile --windowed --noupx --name mtk_gui --distpath "$dest" --paths . --collect-data mtkclient --add-data "mtkclient/Windows;." --add-data "mtkclient/payloads;mtkclient/payloads" --add-data "mtkclient/Loader;mtkclient/Loader" --add-data "mtkclient/Library/Filesystem/bin;mtkclient/Library/Filesystem/bin" --hidden-import usb.backend.libusb1 --hidden-import usb.backend.libusb0 mtk_gui_launcher.py
+    python -m PyInstaller --noconfirm --clean --onefile --console --noupx --python-option u --name mtk_gui --distpath "$dest" --paths . --collect-data mtkclient --add-data "mtkclient/Windows;." --add-data "mtkclient/payloads;mtkclient/payloads" --add-data "mtkclient/Loader;mtkclient/Loader" --add-data "mtkclient/Library/Filesystem/bin;mtkclient/Library/Filesystem/bin" --hidden-import usb.backend.libusb1 --hidden-import usb.backend.libusb0 mtk_gui_launcher.py
     Assert-Exit
     Copy-Item LICENSE (Join-Path $dest 'LICENSE.txt')
     git rev-parse HEAD | Set-Content (Join-Path $dest 'COMMIT.txt')

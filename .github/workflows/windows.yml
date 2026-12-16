@@ -19,7 +19,7 @@ jobs:
       - name: Test
         run: |
           python -m unittest discover -s tests -v
-          python -m compileall -q app.py tclroot.py windows_tools.py mtk_tools.py usb_tools.py process_logs.py mtk_gui_launcher.py
+          python -m compileall -q app.py tclroot.py windows_tools.py mtk_tools.py usb_tools.py process_logs.py mtk_gui_launcher.py child_process.py offline_test.py
       - name: Build MTKClient from official source
         run: ./build_mtkclient.ps1
       - name: Fetch and verify bundled dependencies
@@ -34,12 +34,18 @@ jobs:
       - name: Smoke test packaged tools with empty local cache
         run: |
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "tclrootN-offline-test"
+          Remove-Item -Recurse -Force $env:LOCALAPPDATA -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
           $marker = Join-Path $env:RUNNER_TEMP "offline-ok.txt"
           Remove-Item $marker -ErrorAction SilentlyContinue
           $p = Start-Process -FilePath (Resolve-Path dist/tclrootN-Offline-AIO.exe) -ArgumentList @('--offline-self-test', ('"' + $marker + '"')) -PassThru
-          if (-not $p.WaitForExit(360000)) { Stop-Process -Id $p.Id -Force; throw "Offline self-test timed out" }
+          $finished = $p.WaitForExit(360000)
+          if (-not $finished) { taskkill.exe /PID $p.Id /T /F }
+          $log = [System.IO.Path]::ChangeExtension($marker, '.log')
+          if (Test-Path $log) { Get-Content $log }
+          if (-not $finished) { throw "Offline self-test timed out" }
           if ($p.ExitCode -ne 0 -or -not (Test-Path $marker)) { throw "Offline self-test failed" }
+          if ((Get-Content $marker -Raw).Trim() -ne 'offline-ok') { throw "Offline test did not fully pass" }
       - uses: actions/upload-artifact@v4
         with:
           name: tclrootN-windows-offline-AIO
@@ -53,11 +59,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "v0.4.2-portable-" + $env:GITHUB_SHA.Substring(0,12)
+          $tag = "v0.4.3-portable-" + $env:GITHUB_SHA.Substring(0,12)
           gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -eq 0) {
             Write-Host "Release already exists: $tag"
           } else {
-            gh release create $tag dist/tclrootN-Offline-AIO.exe dist/SHA256SUMS.txt dist/MTKClient-source.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "tclrootN Windows Offline AIO ($tag)" --notes "Single unsigned Windows x64 executable. ADB, fastboot, hash-verified Antumbra and official MTKClient v2.1.4.1 are embedded; no runtime downloads. Includes upstream MTKClient GUI and CLI, live logs for both tools, passive USB monitoring and a verified embedded UsbDk installer with UAC. OEM USB drivers may still be needed. Third-party notices and source links are included in the extracted tools directory. Matching stock firmware/Magisk are separate. Experimental: hardware unlock not verified. See README before use."
+            gh release create $tag dist/tclrootN-Offline-AIO.exe dist/SHA256SUMS.txt dist/MTKClient-source.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "tclrootN Windows Offline AIO ($tag)" --notes "Single unsigned Windows x64 executable. ADB, fastboot, hash-verified Antumbra and official MTKClient v2.1.4.1 are embedded; no runtime downloads. Includes upstream MTKClient GUI and CLI, live logs for both tools, fast native passive USB monitoring with connection history and a verified embedded UsbDk installer with UAC. OEM USB drivers may still be needed. Third-party notices and source links are included in the extracted tools directory. Matching stock firmware/Magisk are separate. Experimental: hardware unlock not verified. See README before use."
             if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }
           }

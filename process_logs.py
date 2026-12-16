@@ -3,13 +3,17 @@ import queue
 import subprocess
 import threading
 import time
+from child_process import child_env, stop_tree
 
 def run_live(args, cwd, output, timeout=180, cancel=None,
-             idle_notice="Still waiting for the tablet over USB (preloader/BROM). Keep it powered off and connected; press Cancel to stop.",
+             idle_notice=None,
              idle_interval=10):
+    if idle_notice is None:
+        idle_notice = ("Still waiting for the tablet over USB. Press Cancel to stop the diagnostic."
+                       if cancel is not None else "Tool still running; do not disconnect or restart the tablet.")
     pending = queue.Queue()
     lines = []
-    with subprocess.Popen(args, cwd=cwd, stdout=subprocess.PIPE,
+    with subprocess.Popen(args, cwd=cwd, env=child_env(), stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT, text=True, errors="replace", bufsize=1,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as p:
         def reader():
@@ -42,6 +46,5 @@ def run_live(args, cwd, output, timeout=180, cancel=None,
             rc = p.wait(timeout=10)
         finally:
             if p.poll() is None:
-                p.kill()
-                p.wait()
+                stop_tree(p)
     return rc, "".join(lines).strip()

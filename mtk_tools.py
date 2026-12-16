@@ -1,13 +1,10 @@
 """MTKClient integration for a user's own identified tablet."""
-import os
-import queue
 import re
-import subprocess
-import threading
 import time
 from pathlib import Path
 import windows_tools
 import tclroot as core
+from process_logs import run_live
 
 def executable():
     p = windows_tools.tools_dir() / "mtkclient" / "mtkclient.exe"
@@ -22,41 +19,8 @@ def command(args, da, auth, output, timeout=180, cancel=None):
     exe = executable()
     cmd = [str(exe), *args, "--loader", str(da), "--auth", str(auth)]
     output("MTKClient: " + " ".join(args) + "\nConnect the powered-off tablet in preloader mode; no buttons for MT6789.\n")
-    lines = []
-    pending = queue.Queue()
-    cwd = exe.parent
-    env = dict(os.environ, PYTHONUNBUFFERED="1")
-    with subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT, text=True, errors="replace",
-                          bufsize=1, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as p:
-        def reader():
-            try:
-                for line in p.stdout:
-                    pending.put(line)
-            finally:
-                pending.put(None)
-        threading.Thread(target=reader, daemon=True).start()
-        deadline = time.monotonic() + timeout
-        try:
-            while True:
-                if cancel is not None and cancel.is_set():
-                    raise RuntimeError("Diagnostic cancelled.")
-                if time.monotonic() > deadline:
-                    raise RuntimeError("MTKClient timed out. Check USB driver and preloader connection.")
-                try:
-                    line = pending.get(timeout=0.2)
-                except queue.Empty:
-                    continue
-                if line is None:
-                    break
-                lines.append(line)
-                output(line)
-            rc = p.wait(timeout=10)
-        finally:
-            if p.poll() is None:
-                p.kill()
-                p.wait()
-    return {"exit_code": rc, "output": "".join(lines)}
+    rc, log = run_live(cmd, str(exe.parent), output, timeout=timeout, cancel=cancel)
+    return {"exit_code": rc, "output": log}
 
 def diagnostic(da, auth, identity, output, cancel):
     if not identity or not identity.get("target_model"):

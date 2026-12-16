@@ -78,3 +78,77 @@ ConvertTo-Json -InputObject $devices -Compress
     return [{"name": x.get("FriendlyName") or "Unknown USB device",
              "id": (x.get("InstanceId") or "").split("\\")[1] if "\\" in (x.get("InstanceId") or "") else "",
              "status": x.get("Status") or "Unknown"} for x in rows]
+
+
+def classify_usb_id(instance):
+    """Recognize relevant VID/PIDs without exposing the device serial."""
+    parts = instance.upper().split("\\")
+    if len(parts) < 2 or parts[0] != "USB":
+        return None
+    hwid = parts[1]
+    if hwid.startswith("VID_0E8D"):
+        name = "MediaTek USB"
+        if "PID_2000" in hwid:
+            name += " (possible Preloader)"
+        elif "PID_0003" in hwid:
+            name += " (possible BROM)"
+    elif hwid.startswith("VID_1BBB"):
+        name = "TCL USB"
+    elif hwid.startswith("VID_18D1"):
+        name = "Android/Google USB"
+    elif hwid.startswith("VID_0000") or "DEVICE_DESCRIPTOR_FAILURE" in hwid:
+        name = "USB enumeration error (possibly unrelated)"
+    else:
+        return None
+    return {"name": name, "id": hwid, "status": "Present"}
+
+def fast_usb_snapshot():
+    """Use native Configuration Manager, avoiding a PowerShell launch per poll."""
+    if sys.platform != "win32":
+        raise RuntimeError("Windows only")
+    import ctypes
+    from ctypes import wintypes
+    cm = ctypes.WinDLL("cfgmgr32")
+    ulong = wintypes.ULONG
+    size_fn = cm.CM_Get_Device_ID_List_SizeW
+    size_fn.argtypes = [ctypes.POINTER(ulong), wintypes.LPCWSTR, ulong]
+    size_fn.restype = ulong
+    list_fn = cm.CM_Get_Device_ID_ListW
+    list_fn.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, ulong, ulong]
+    list_fn.restype = ulong
+    locate = cm.CM_Locate_DevNodeW
+    locate.argtypes = [ctypes.POINTER(ulong), wintypes.LPWSTR, ulong]
+    locate.restype = ulong
+    status_fn = cm.CM_Get_DevNode_Status
+    status_fn.argtypes = [ctypes.POINTER(ulong), ctypes.POINTER(ulong), ulong, ulong]
+    status_fn.restype = ulong
+    # CM_GETIDLIST_FILTER_ENUMERATOR | CM_GETIDLIST_FILTER_PRESENT
+    flags = 0x101
+    for _ in range(3):
+        length = ulong()
+        result = size_fn(ctypes.byref(length), "USB", flags)
+        if result:
+            raise OSError("CM_Get_Device_ID_List_SizeW returned " + hex(result))
+        buf = ctypes.create_unicode_buffer(max(length.value, 2))
+        result = list_fn("USB", buf, len(buf), flags)
+        if result == 0:
+            break
+        if result != 0x1A:  # CR_BUFFER_SMALL; a device may have arrived
+            raise OSError("CM_Get_Device_ID_ListW returned " + hex(result))
+    else:
+        raise OSError("USB devices changed during enumeration")
+    rows = []
+    for instance in buf[:].split("\0"):
+        row = classify_usb_id(instance)
+        if row is None:
+            continue
+        devinst, status, problem = ulong(), ulong(), ulong()
+        if locate(ctypes.byref(devinst), instance, 0) == 0:
+            if status_fn(ctypes.byref(status), ctypes.byref(problem), devinst, 0) == 0:
+                if status.value & 0x400:  # DN_HAS_PROBLEM
+                    row["status"] = f"Windows device problem {problem.value}"
+                elif status.value & 0x8:  # DN_STARTED
+                    row["status"] = "Driver started"
+        if row not in rows:
+            rows.append(row)
+    return sorted(rows, key=lambda row: (row["id"], row["status"]))

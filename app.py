@@ -12,13 +12,14 @@ import mtk_tools
 import usb_tools
 import subprocess
 import time
+from child_process import child_env
 
-REBOOT_HELP = "TCL NXTPAPER 11 Plus (9469X1/X2) — restart and connection help\n\nNormal restart: hold Power + Volume Up while Android is running, then select Restart.\nForced shutdown: if frozen, hold Power alone for at least 8 seconds until the tablet switches off. Release it, then hold Power again to restart.\nFor MTKClient/Antumbra diagnostics: identify via ADB first. Once no operation is running, unplug USB and power off completely (Power + Volume Up > Power off). Start the diagnostic on the PC, then connect USB without pressing any tablet buttons. MT6789 uses preloader mode according to MTKClient documentation; exact 9469X compatibility is unverified.\nIf connection fails, cancel the diagnostic before disconnecting or restarting. Never reboot or unplug during a partition write. Do not select Wipe data/Factory reset in Recovery.\nSources: TCL 9469X user manual (Power/Lock key, troubleshooting); upstream MTKClient README."
+REBOOT_HELP = "TCL NXTPAPER 11 Plus (9469X1/X2) — restart and connection help\n\nNormal restart: hold Power + Volume Up while Android is running, then select Restart.\nForced shutdown: if frozen, hold Power alone for at least 8 seconds until the tablet switches off. Release it, then hold Power again to restart.\nFor MTKClient/Antumbra diagnostics: identify via ADB first. Once no operation is running, unplug USB and power off completely (Power + Volume Up > Power off). Start the diagnostic on the PC, then connect USB without pressing any tablet buttons. MT6789 uses preloader mode according to MTKClient documentation; exact 9469X compatibility is unverified.\nA charging icon alone does not prove that the USB data connection failed. Check USB status and the timestamped connection history: a briefly visible MediaTek port means Windows detected a device; a Windows device problem suggests checking drivers. Antumbra needs the MediaTek VCOM driver; UsbDk is for MTKClient, not Antumbra. Try a known data cable and a direct USB port if no matching device appears.\nIf connection fails, cancel the diagnostic before disconnecting or restarting. Never reboot or unplug during a partition write. Do not select Wipe data/Factory reset in Recovery.\nSources: TCL 9469X user manual (Power/Lock key, troubleshooting); upstream MTKClient README."
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title('tclrootN 0.4.2 — NXTPAPER 11 Plus')
+        self.title('tclrootN 0.4.3 — NXTPAPER 11 Plus')
         self.geometry('940x800')
         self.adb_identity = None
         self.antumbra_result = None
@@ -64,20 +65,49 @@ class App(tk.Tk):
         self.destroy()
     def monitor_usb(self):
         previous=None
+        last_seen=None
+        native=True
         while not self.usb_stop.is_set():
             try:
-                rows=usb_tools.usb_snapshot()
-                text='USB: '+usb_tools.driver_status()+' | '+('; '.join(r['name']+' ['+r['id']+'] '+r['status'] for r in rows) or 'No matching device detected')
+                if native:
+                    try:
+                        rows=usb_tools.fast_usb_snapshot()
+                    except OSError:
+                        native=False
+                        rows=usb_tools.usb_snapshot()
+                else:
+                    rows=usb_tools.usb_snapshot()
+                devices='; '.join(r['name']+' ['+r['id']+'] '+r['status'] for r in rows)
+                driver=usb_tools.driver_status()
+                current=(driver,devices)
+                if current!=previous:
+                    stamp=time.strftime('%H:%M:%S')
+                    if devices:
+                        last_seen=stamp+' '+devices
+                    text='USB: '+driver+' | '+(devices or 'No matching device currently detected')
+                    if not devices and last_seen:
+                        text+=' | Last seen: '+last_seen
+                    if not native:
+                        text+=' | Slower PnP fallback'
+                    self.after(0,lambda value=text,when=stamp:self.update_usb(value,when))
+                    previous=current
+            except (RuntimeError,tk.TclError):
+                if self.usb_stop.is_set(): return
+                text='USB monitor unavailable'
+                if text!=previous:
+                    try:self.after(0,lambda value=text:self.update_usb(value,time.strftime('%H:%M:%S')))
+                    except (RuntimeError,tk.TclError):return
+                    previous=text
             except Exception as e:
                 text='USB monitor: '+str(e)
-            if text!=previous:
-                try:self.after(0,lambda value=text:self.update_usb(value))
-                except (RuntimeError,tk.TclError):return
-                previous=text
-            self.usb_stop.wait(2)
-    def update_usb(self,value):
+                if text!=previous:
+                    try:self.after(0,lambda value=text:self.update_usb(value,time.strftime('%H:%M:%S')))
+                    except (RuntimeError,tk.TclError):return
+                    previous=text
+            self.usb_stop.wait(0.20 if native else 2)
+    def update_usb(self,value,stamp):
         self.usb_status.set(value)
-        self.show(value)
+        self.show('['+stamp+'] '+value)
     def install_driver(self):
         if sys.platform!='win32':return
         if messagebox.askyesno('Install UsbDk','Install official UsbDk 1.0.22 x64 from the embedded verified MSI? Windows will ask for administrator approval. Disconnect your tablet first.'):
@@ -92,10 +122,21 @@ class App(tk.Tk):
         self.mtk_probe_result=self.mtk_backup_result=None
         try:
             if gui:
-                subprocess.Popen([str(exe)],cwd=str(folder))
+                log_path=folder/'mtk-gui.log'
+                with log_path.open('w',encoding='utf-8') as log:
+                    p=subprocess.Popen([str(exe)],cwd=str(folder),env=child_env(),
+                        stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,
+                        creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                self.show('MTKClient GUI log: '+str(log_path))
+                def wait_gui():
+                    rc=p.wait()
+                    if rc:
+                        try:self.after(0,lambda:self.show(f'MTKClient GUI exited with code {rc}. Check {log_path}'))
+                        except (RuntimeError,tk.TclError):pass
+                threading.Thread(target=wait_gui,daemon=True).start()
             else:
                 cmd=str(Path(os.environ.get('SystemRoot',r'C:\Windows'))/'System32'/'cmd.exe')
-                subprocess.Popen([cmd,'/d','/k','"'+str(exe)+'" --help'],cwd=str(folder),
+                subprocess.Popen([cmd,'/d','/k','"'+str(exe)+'" --help'],cwd=str(folder),env=child_env(),
                                  creationflags=getattr(subprocess,'CREATE_NEW_CONSOLE',0))
         except OSError as e:
             messagebox.showerror('MTKClient','Could not launch MTKClient: '+str(e));return
@@ -291,22 +332,7 @@ class App(tk.Tk):
             except OSError as e:messagebox.showerror('Save error',str(e))
 if __name__=='__main__':
     if len(sys.argv) == 3 and sys.argv[1] == '--offline-self-test':
-        import subprocess
-        marker = Path(sys.argv[2])
-        result = windows_tools.install_bundled()
-        for tool in ('adb', 'fastboot'):
-            subprocess.run([result[tool], '--version'], check=True, capture_output=True, timeout=30)
-        subprocess.run([result['antumbra'], '--version'], check=True, capture_output=True, timeout=30)
-        subprocess.run([str(mtk_tools.executable()), '--help'], check=True, capture_output=True, timeout=60)
-        gui_marker=marker.with_name('mtk-gui-ok.txt')
-        gui_marker.unlink(missing_ok=True)
-        try:
-            subprocess.run([str(windows_tools.tools_dir()/'mtkclient'/'mtk_gui.exe'), '--ui-self-test', str(gui_marker)], check=True, timeout=120)
-            gui_ok=gui_marker.is_file()
-        except (subprocess.SubprocessError, OSError) as exc:
-            gui_ok=False
-            sys.stderr.write('GUI smoke test could not be verified: %s\n' % exc)
-        marker.write_text('offline-ok' if gui_ok else 'offline-ok (GUI unverified)', encoding='utf-8')
+        from offline_test import self_test
+        sys.exit(self_test(sys.argv[2]))
     else:
         App().mainloop()
-
