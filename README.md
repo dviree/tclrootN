@@ -140,9 +140,3 @@ otillförlitliga tills de granskats.
 - [`CLAUDE.md`](CLAUDE.md) – stående instruktioner och arbetssätt.
 - [`SNAPSHOT.md`](SNAPSHOT.md) – aktuell arkitektur-blueprint.
 - [`BACKLOG.md`](BACKLOG.md) – buggar, idéer och `>RESUME HERE`.
-
-### Legacy-appar
-
-`mac-app/` och `win-app/` är tidigare fristående GUI-prototyper (tkinter). De är
-**ersatta** av den enhetliga portable-appen (`app.py` / `tclroot.py`) ovan, men
-ligger kvar som referens tills de tas bort.

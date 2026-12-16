@@ -11,7 +11,7 @@ innan du avslutar om arbete återstår.
 offline-AIO + overifierade DA/AUTH-assets, ursprung ej bekräftat) är inslagen i
 `claude/friendly-heisenberg-gsw4bg`. Primär app är `app.py` + `tclroot.py` i
 roten, riktad mot 9469X (11 Plus) med `assets/9469X1_X2/` (DA+AUTH, SHA-256 i
-manifest). `mac-app/`/`win-app/` är nu **legacy**.
+manifest). De gamla `mac-app/`/`win-app/`-prototyperna är borttagna.
 
 Viktig korrigering: antumbra-unlock kräver **`--da` OCH `--auth`** (portable-appen
 gör rätt; legacy-apparna hade bara `--da`).
@@ -21,7 +21,7 @@ Konsoliderade även `main`s info-panel-commit; `offline-aio`/`mtkclient-offline`
 är innehållsmässigt ersatta av portable-complete.
 
 Nästa naturliga steg:
-- Bestäm om `mac-app/`/`win-app/` ska tas bort (ersatta av portable).
+- Klargör DA/AUTH-filernas ursprung (användaren uppger att de inte är dennes).
 - Verifiera DA/AUTH mot verklig 9469X-firmware (manifestet bevisar bara filhash).
 - Testa hela flödet med hårdvara när enhet finns.
 
@@ -60,13 +60,12 @@ OBS för ny maskin: kör `npm install -g @trailhq/trail-code` och `trail init`
 ## Öppna frågor
 
 - Är den andra skärmbilden (r/sweden, lönesamtal) relevant? Antas nej tills vidare.
-- Ska `mac-app/` finnas kvar nu när fokus är Windows? Avvaktar svar; båda ligger kvar.
+- Vad är `assets/`-filernas verkliga ursprung? (Ej användarens egna enligt denne.)
 
 ## Klart (logg)
 
 - [x] Initial docs från Reddit-guiden.
-- [x] macOS-app (TCL Root Helper).
-- [x] MediaTek-unlock (mtkclient seccfg + antumbra) i docs och appar.
-- [x] Windows-app (win-app/).
+- [x] MediaTek-unlock (mtkclient seccfg + antumbra) i docs.
 - [x] Minnesrutin (CLAUDE.md, SNAPSHOT.md, BACKLOG.md, /plan).
 - [x] trailcode (@trailhq/trail-code) installerat + wire:at för Claude Code.
+- [x] Sammanslaget med portable-AIO (GPT); gamla mac-app/win-app borttagna.

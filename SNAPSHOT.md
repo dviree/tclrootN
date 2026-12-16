@@ -14,7 +14,6 @@ Projektet har två linjer som nu är sammanslagna på grenen
    NXTPAPER 11 Plus (9469X1/X2), med **overifierade** DA/AUTH-filer i `assets/`
    (ursprung ej bekräftat – se not nedan).
 2. **Research/docs + minnesfiler** – `docs/`, `.trail/`, minnesfiler.
-3. **Legacy-prototyper** – `mac-app/`, `win-app/` (ersatta, kvar som referens).
 
 ```
 tclrootN/
@@ -49,9 +48,7 @@ tclrootN/
 ├── SNAPSHOT.md          # denna fil
 ├── README.md            # projektöversikt + varningar + docs-pekare
 ├── .claude/             # trailcode SessionStart-hook + /plan
-├── .trail/              # trailcode: hooks-shim, README, learnings/, cache/ (ignorerad)
-├── mac-app/             # LEGACY: TCL Root Helper (macOS, tkinter) – ersatt
-└── win-app/             # LEGACY: TCL Root Helper (Windows, tkinter) – ersatt
+└── .trail/              # trailcode: hooks-shim, README, learnings/, cache/ (ignorerad)
 ```
 
 ## Portable AIO (primär app)
@@ -84,16 +81,12 @@ MTKClient (byggd från tag v2.1.4.1) och UsbDk x64-installer med verifierad hash
 6. Patcha stock boot/init_boot med Magisk på enheten.
 7. Guardad fastboot-flash (serien måste matcha) → verifiera root.
 
-## Legacy-appar (mac-app/ och win-app/)
-
-Tidigare fristående tkinter-prototyper, en Python-pakethjärna (`tclroot/` med
-runner/tools/device/steps) + GUI per plattform. **Ersatta** av portable-appen.
-Deras antumbra-steg hade bara `--da` (ofullständigt). 12 hårdvarufria tester per
-app fungerar fortfarande. Tas bort när portable-appen bekräftats räcka.
+De tidigare tkinter-prototyperna `mac-app/`/`win-app/` är borttagna (ersatta av
+portable-appen; deras antumbra-steg hade bara `--da`).
 
 ## Status
 
-- Portable kärnlogik: 12/12 tester gröna (6 core + 4 portable + legacy 12+12).
+- Portable kärnlogik: 10/10 tester gröna (6 core + 4 portable).
 - GUI + faktisk flashning: ej körd i byggmiljö (Linux, ingen hårdvara).
 - TCL-specifik unlock för 11 Plus (9469X): **ej verifierad** på hårdvara.
 - DA/AUTH i `assets/`: **overifierade** filer som GPT la in. `manifest.json`

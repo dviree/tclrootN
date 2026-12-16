@@ -9,8 +9,8 @@ Forsknings- och verktygsprojekt för att låsa upp (bootloader unlock) och rota
 TCL-enheter, primärt **TCL NXTPAPER 11 Plus** (MediaTek). Innehåller:
 
 - `docs/` – sammanställd research (länkar, fynd, verktyg, firmware).
-- `mac-app/` – TCL Root Helper för macOS (Python/tkinter).
-- `win-app/` – TCL Root Helper för Windows (Python/tkinter).
+- `app.py` / `tclroot.py` m.fl. – enhetlig portable AIO (GUI + CLI), riktad mot
+  9469X (11 Plus), med DA/AUTH i `assets/` (**overifierade**).
 
 ## trailcode (@trailhq/trail-code) – installerat
 
@@ -54,11 +54,9 @@ Kommandon:
 - **Säkerhet först:** detta rör flashning som kan bricka enheter. Påstå aldrig
   att ett overifierat steg fungerar. Markera externa filer (firmware, DA/AUTH/
   Firehose) som **overifierade** tills de granskats. Ladda inte ner dem ospecifikt.
-- **Ärlighet:** apparna orkestrerar riktiga verktyg – ingen "en-knapps-root".
-- **Tester:** kärnlogiken i apparna ska vara testbar utan hårdvara. Kör
-  `python3 <app>/tests/test_core.py` efter ändringar; håll dem gröna.
-- **Håll mac-app/ och win-app/ i synk** när delad logik (runner/device/steps)
-  ändras.
+- **Ärlighet:** appen orkestrerar riktiga verktyg – ingen "en-knapps-root".
+- **Tester:** kärnlogiken ska vara testbar utan hårdvara. Kör
+  `python3 -m unittest discover -s tests` efter ändringar; håll dem gröna.
 - **Git:** utveckla på grenen `claude/friendly-heisenberg-gsw4bg`. Skapa inte PR
   om användaren inte ber om det.
 
